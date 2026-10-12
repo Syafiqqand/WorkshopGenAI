@@ -15,6 +15,11 @@ public class GameInput : MonoBehaviour
     public event Action OnDashTriggered;
 
     /// <summary>
+    /// Event yang dipanggil saat tombol attack (Klik Kiri Mouse) ditekan.
+    /// </summary>
+    public event Action OnAttackTriggered;
+
+    /// <summary>
     /// Nilai input horizontal (-1f untuk kiri/A, 0f untuk diam, 1f untuk kanan/D).
     /// </summary>
     public float MovementX { get; private set; }
@@ -55,6 +60,7 @@ public class GameInput : MonoBehaviour
 
         ReadMovementInput();
         ReadDashInput();
+        ReadAttackInput();
     }
 
     private void ReadMovementInput()
@@ -82,6 +88,15 @@ public class GameInput : MonoBehaviour
         if (Input.GetKeyDown(KeyCode.Space))
         {
             OnDashTriggered?.Invoke();
+        }
+    }
+
+    private void ReadAttackInput()
+    {
+        // Attack/Slash dengan klik kiri mouse
+        if (Input.GetMouseButtonDown(0))
+        {
+            OnAttackTriggered?.Invoke();
         }
     }
 

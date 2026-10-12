@@ -13,6 +13,9 @@ public class PlayerAnimationController : MonoBehaviour
     [Tooltip("Nama state animasi dash di Animator Controller.")]
     [SerializeField] private string _dashStateName = "Dash";
 
+    [Tooltip("Nama state animasi slash/attack di Animator Controller.")]
+    [SerializeField] private string _slashStateName = "Slash";
+
     private Animator _animator;
     private string _currentAnimationState;
 
@@ -40,14 +43,14 @@ public class PlayerAnimationController : MonoBehaviour
     /// <summary>
     /// Memainkan animasi langsung berdasarkan nama state tanpa perlu transisi di Animator.
     /// </summary>
-    public void PlayAnimation(string stateName)
+    public void PlayAnimation(string stateName, bool forceRestart = false)
     {
         if (string.IsNullOrEmpty(stateName) || _animator == null) return;
 
         // Cegah replay animasi yang sama setiap frame agar clip tidak restart terus dari frame 0
-        if (_currentAnimationState == stateName) return;
+        if (!forceRestart && _currentAnimationState == stateName) return;
 
-        _animator.Play(stateName);
+        _animator.Play(stateName, -1, 0f);
         _currentAnimationState = stateName;
     }
 
@@ -73,5 +76,13 @@ public class PlayerAnimationController : MonoBehaviour
     public void PlayDash()
     {
         PlayAnimation(_dashStateName);
+    }
+
+    /// <summary>
+    /// Memainkan animasi Slash/Attack.
+    /// </summary>
+    public void PlaySlash(bool forceRestart = false)
+    {
+        PlayAnimation(_slashStateName, forceRestart);
     }
 }

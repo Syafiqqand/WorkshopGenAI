@@ -22,6 +22,13 @@ public class PlayerController : MonoBehaviour
     [Tooltip("Waktu jeda (cooldown) sebelum player bisa dash kembali.")]
     [SerializeField] private float _dashCooldown = 0.8f;
 
+    [Header("Attack / Slash")]
+    [Tooltip("Durasi animasi serangan slash dalam detik.")]
+    [SerializeField] private float _attackDuration = 0.35f;
+
+    [Tooltip("Waktu jeda (cooldown) sebelum serangan berikutnya.")]
+    [SerializeField] private float _attackCooldown = 0.4f;
+
     [Header("Visual & Animation")]
     [Tooltip("Gunakan flipX pada SpriteRenderer saat menghadap kiri/kanan.")]
     [SerializeField] private bool _useFlipX = true;
@@ -34,9 +41,12 @@ public class PlayerController : MonoBehaviour
     private SpriteRenderer _spriteRenderer;
     private bool _isDashing;
     private bool _canDash = true;
+    private bool _isAttacking;
+    private bool _canAttack = true;
     private float _facingDirection = 1f; // 1 = kanan, -1 = kiri (default menghadap kanan)
 
     public bool IsDashing => _isDashing;
+    public bool IsAttacking => _isAttacking;
 
     private void Reset()
     {
@@ -94,6 +104,7 @@ public class PlayerController : MonoBehaviour
         if (_gameInput != null)
         {
             _gameInput.OnDashTriggered += OnDash;
+            _gameInput.OnAttackTriggered += OnAttack;
         }
     }
 
@@ -102,6 +113,7 @@ public class PlayerController : MonoBehaviour
         if (_gameInput != null)
         {
             _gameInput.OnDashTriggered -= OnDash;
+            _gameInput.OnAttackTriggered -= OnAttack;
         }
     }
 
@@ -116,9 +128,45 @@ public class PlayerController : MonoBehaviour
         HandleHorizontalMovement();
     }
 
+    private void OnAttack()
+    {
+        if (!_canAttack || _isAttacking || _isDashing) return;
+
+        StartCoroutine(AttackRoutine());
+    }
+
+    private IEnumerator AttackRoutine()
+    {
+        _canAttack = false;
+        _isAttacking = true;
+
+        if (_animationController != null)
+        {
+            _animationController.PlaySlash(forceRestart: true);
+        }
+
+        yield return new WaitForSeconds(_attackDuration);
+
+        _isAttacking = false;
+
+        float remainingCooldown = _attackCooldown - _attackDuration;
+        if (remainingCooldown > 0f)
+        {
+            yield return new WaitForSeconds(remainingCooldown);
+        }
+
+        _canAttack = true;
+    }
+
     private void OnDash()
     {
         if (!_canDash || _isDashing) return;
+
+        // Jika sedang menyerang, batalkan attack agar dash diprioritaskan
+        if (_isAttacking)
+        {
+            _isAttacking = false;
+        }
 
         // Tentukan arah dash: jika sedang input arah, ikuti input. Jika diam, ikuti arah hadap terakhir.
         float dashDir = _facingDirection;
@@ -199,15 +247,22 @@ public class PlayerController : MonoBehaviour
     {
         if (_animationController == null || _gameInput == null) return;
 
-        // Prioritaskan animasi Dash saat sedang melesat
+        // 1. Dash memiliki prioritas animasi tertinggi
         if (_isDashing)
         {
             _animationController.PlayDash();
         }
+        // 2. Slash/Attack saat sedang menyerang
+        else if (_isAttacking)
+        {
+            _animationController.PlaySlash();
+        }
+        // 3. Walking saat bergerak horizontal
         else if (Mathf.Abs(_gameInput.MovementX) > 0.01f)
         {
             _animationController.PlayWalking();
         }
+        // 4. Idle saat diam
         else
         {
             _animationController.PlayIdle();

@@ -844,6 +844,8 @@ MonoBehaviour:
   _dashSpeed: 12
   _dashDuration: 0.3
   _dashCooldown: 0.5
+  _attackDuration: 0.4
+  _attackCooldown: 0.4
   _useFlipX: 1
   _animationController: {fileID: 1868153206}
 --- !u!50 &1868153205
@@ -888,6 +890,7 @@ MonoBehaviour:
   _idleStateName: Idle
   _walkingStateName: Walking
   _dashStateName: Dash
+  _slashStateName: Slash
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
