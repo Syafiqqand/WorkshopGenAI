@@ -1,5 +1,5 @@
 fileFormatVersion: 2
-guid: ee3f64619ab83a74c80d8a87f71f7025
+guid: cc99bec36a1d6d94dac69e58b096b288
 TextureImporter:
   internalIDToNameTable: []
   externalObjects: {}
@@ -69,7 +69,7 @@ TextureImporter:
   platformSettings:
   - serializedVersion: 3
     buildTarget: DefaultTexturePlatform
-    maxTextureSize: 2048
+    maxTextureSize: 4096
     resizeAlgorithm: 0
     textureFormat: -1
     textureCompression: 1
@@ -110,106 +110,106 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: karakter_0
+      name: Yumo_Attack_Slash2_5Frames_Spaced_4096x681_0
       rect:
         serializedVersion: 2
-        x: 494
-        y: 47
-        width: 311
-        height: 620
+        x: 62
+        y: 46
+        width: 667
+        height: 564
       alignment: 0
-      pivot: {x: 0.5, y: 0.5}
+      pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: f1088af805709ef46b3c6f0f84b109fd
-      internalID: 519250389
+      spriteID: 7cd372b64291bfc49abeaf2562b54d41
+      internalID: -420244748
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: karakter_2
+      name: Yumo_Attack_Slash2_5Frames_Spaced_4096x681_1
       rect:
         serializedVersion: 2
-        x: 81
-        y: 49
-        width: 311
-        height: 620
+        x: 892
+        y: 43
+        width: 667
+        height: 564
       alignment: 0
-      pivot: {x: 0.5, y: 0.5}
+      pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: fc33bc918f1f5e648a89a22b3d959a6e
-      internalID: -447586824
+      spriteID: 8bb254fb8b57f6d448c4da9194f08768
+      internalID: -1720323363
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: karakter_3
+      name: Yumo_Attack_Slash2_5Frames_Spaced_4096x681_2
       rect:
         serializedVersion: 2
-        x: 1340
-        y: 47
-        width: 311
-        height: 620
+        x: 1727
+        y: 44
+        width: 667
+        height: 564
       alignment: 0
-      pivot: {x: 0.5, y: 0.5}
+      pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: f321fc36a1377b341a6f48a6d4e19226
-      internalID: -797507223
+      spriteID: 9d161841a3c7b014ab459e7c7531ffdd
+      internalID: -644017630
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: karakter_1
+      name: Yumo_Attack_Slash2_5Frames_Spaced_4096x681_3
       rect:
         serializedVersion: 2
-        x: 927
-        y: 47
-        width: 311
-        height: 620
+        x: 2540
+        y: 40
+        width: 667
+        height: 564
       alignment: 0
-      pivot: {x: 0.5, y: 0.5}
+      pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: a2a95c98fedf1914abf314f9e979808d
-      internalID: -31102167
+      spriteID: 1fbbb0d174fcb8d4a8fc3744ada43c81
+      internalID: -1175063294
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: karakter_4
+      name: Yumo_Attack_Slash2_5Frames_Spaced_4096x681_4
       rect:
         serializedVersion: 2
-        x: 1767
+        x: 3339
         y: 47
-        width: 311
-        height: 620
+        width: 667
+        height: 564
       alignment: 0
-      pivot: {x: 0.5, y: 0.5}
+      pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: a5933af83c6accf4598751e9dc3493cf
-      internalID: 1999147173
+      spriteID: d7a2a241ecc2dc9479530c35803e0727
+      internalID: -1745340668
       vertices: []
       indices: 
       edges: []
@@ -225,11 +225,11 @@ TextureImporter:
     weights: []
     secondaryTextures: []
     nameFileIdTable:
-      karakter_0: 519250389
-      karakter_1: -31102167
-      karakter_2: -447586824
-      karakter_3: -797507223
-      karakter_4: 1999147173
+      Yumo_Attack_Slash2_5Frames_Spaced_4096x681_0: -420244748
+      Yumo_Attack_Slash2_5Frames_Spaced_4096x681_1: -1720323363
+      Yumo_Attack_Slash2_5Frames_Spaced_4096x681_2: -644017630
+      Yumo_Attack_Slash2_5Frames_Spaced_4096x681_3: -1175063294
+      Yumo_Attack_Slash2_5Frames_Spaced_4096x681_4: -1745340668
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

@@ -13,9 +13,22 @@ public class BackgroundLoop : MonoBehaviour
     [Tooltip("Status apakah background sedang berjalan.")]
     [SerializeField] private bool _isScrolling = true;
 
-    private Transform _transform1;
-    private Transform _transform2;
-    private SpriteRenderer _cloneRenderer;
+    public enum CloneDirection
+    {
+        Behind,
+        InFront
+    }
+
+    [Header("Loop Configuration")]
+    [Tooltip("Arah penempatan klon gambar. 'Behind' akan menempatkan klon di belakang (-X) gambar utama.")]
+    [SerializeField] private CloneDirection _cloneDirection = CloneDirection.Behind;
+
+    [Tooltip("Jumlah segmen gambar yang berjejer (default 4 agar latar belakang lebih panjang).")]
+    [Range(2, 8)]
+    [SerializeField] private int _totalSegments = 4;
+
+    private Transform[] _transforms;
+    private SpriteRenderer[] _renderers;
     private float _startPositionX;
     private float _width;
 
@@ -31,6 +44,18 @@ public class BackgroundLoop : MonoBehaviour
         set => _isScrolling = value;
     }
 
+    public int TotalSegments
+    {
+        get => _totalSegments;
+        set => _totalSegments = Mathf.Max(2, value);
+    }
+
+    public CloneDirection Direction
+    {
+        get => _cloneDirection;
+        set => _cloneDirection = value;
+    }
+
     private void Reset()
     {
         _spriteRenderer = GetComponent<SpriteRenderer>();
@@ -38,7 +63,6 @@ public class BackgroundLoop : MonoBehaviour
 
     private void Awake()
     {
-        // Auto-assign jika script dipasang pada GameObject SpriteRenderer yang sama
         if (_spriteRenderer == null)
         {
             _spriteRenderer = GetComponent<SpriteRenderer>();
@@ -54,15 +78,20 @@ public class BackgroundLoop : MonoBehaviour
     {
         if (_spriteRenderer == null) return;
 
-        _transform1 = _spriteRenderer.transform;
-        _startPositionX = _transform1.localPosition.x;
+        _totalSegments = Mathf.Max(2, _totalSegments);
+        _transforms = new Transform[_totalSegments];
+        _renderers = new SpriteRenderer[_totalSegments];
+
+        _transforms[0] = _spriteRenderer.transform;
+        _renderers[0] = _spriteRenderer;
+        _startPositionX = _transforms[0].localPosition.x;
 
         CalculateWidth();
 
         if (_width <= 0f) return;
 
-        // Otomatis buat klon di sebelah kanan agar background tidak berlubang
-        CreateRightClone();
+        // Buat kloningan hingga mencapai total segmen yang diinginkan (default di belakang gambar utama)
+        CreateSegmentClones();
     }
 
     private void CalculateWidth()
@@ -75,7 +104,7 @@ public class BackgroundLoop : MonoBehaviour
                 ? _spriteRenderer.sprite.bounds.size.x
                 : _spriteRenderer.size.x;
 
-            _width = baseWidth * Mathf.Abs(_transform1.localScale.x);
+            _width = baseWidth * Mathf.Abs(_transforms[0].localScale.x);
         }
         else
         {
@@ -83,39 +112,47 @@ public class BackgroundLoop : MonoBehaviour
         }
     }
 
-    private void CreateRightClone()
+    private void CreateSegmentClones()
     {
-        GameObject cloneObj = Instantiate(_spriteRenderer.gameObject, _transform1.parent);
-        cloneObj.name = _spriteRenderer.gameObject.name + "_LoopClone";
+        float dirMultiplier = (_cloneDirection == CloneDirection.Behind) ? -1f : 1f;
 
-        // Hapus script BackgroundLoop pada clone agar tidak terjadi duplikasi proses
-        BackgroundLoop cloneScript = cloneObj.GetComponent<BackgroundLoop>();
-        if (cloneScript != null)
+        for (int i = 1; i < _totalSegments; i++)
         {
-            Destroy(cloneScript);
+            GameObject cloneObj = Instantiate(_spriteRenderer.gameObject, _transforms[0].parent);
+            cloneObj.name = $"{_spriteRenderer.gameObject.name}_LoopClone_{i}";
+
+            // Hapus script BackgroundLoop pada clone agar tidak terjadi duplikasi proses
+            BackgroundLoop cloneScript = cloneObj.GetComponent<BackgroundLoop>();
+            if (cloneScript != null)
+            {
+                Destroy(cloneScript);
+            }
+
+            Transform cloneTransform = cloneObj.transform;
+            SpriteRenderer cloneRenderer = cloneObj.GetComponent<SpriteRenderer>();
+
+            // Samakan hierarki, skala, dan rotasi dengan objek utama
+            cloneTransform.SetSiblingIndex(_transforms[0].GetSiblingIndex() + i);
+            cloneTransform.localScale = _transforms[0].localScale;
+            cloneTransform.localRotation = _transforms[0].localRotation;
+
+            if (cloneRenderer != null)
+            {
+                cloneRenderer.sortingLayerID = _spriteRenderer.sortingLayerID;
+                cloneRenderer.sortingOrder = _spriteRenderer.sortingOrder;
+            }
+
+            // Posisikan klon di belakang (atau depan) gambar utama sesuai konfigurasi
+            cloneTransform.localPosition = new Vector3(_startPositionX + (dirMultiplier * _width * i), _transforms[0].localPosition.y, _transforms[0].localPosition.z);
+
+            _transforms[i] = cloneTransform;
+            _renderers[i] = cloneRenderer;
         }
-
-        _transform2 = cloneObj.transform;
-        _cloneRenderer = cloneObj.GetComponent<SpriteRenderer>();
-
-        // Samakan hierarki, skala, dan rotasi dengan objek utama
-        _transform2.SetSiblingIndex(_transform1.GetSiblingIndex() + 1);
-        _transform2.localScale = _transform1.localScale;
-        _transform2.localRotation = _transform1.localRotation;
-
-        if (_cloneRenderer != null)
-        {
-            _cloneRenderer.sortingLayerID = _spriteRenderer.sortingLayerID;
-            _cloneRenderer.sortingOrder = _spriteRenderer.sortingOrder;
-        }
-
-        // Posisikan clone tepat menempel di samping kanan sprite utama
-        _transform2.localPosition = new Vector3(_startPositionX + _width, _transform1.localPosition.y, _transform1.localPosition.z);
     }
 
     private void Update()
     {
-        if (!_isScrolling || _transform1 == null || _transform2 == null) return;
+        if (!_isScrolling || _transforms == null || _transforms.Length == 0) return;
 
         ScrollBackground();
     }
@@ -124,45 +161,95 @@ public class BackgroundLoop : MonoBehaviour
     {
         float delta = _scrollSpeed * Time.deltaTime;
 
-        // Gerakkan kedua sprite
-        _transform1.localPosition -= new Vector3(delta, 0f, 0f);
-        _transform2.localPosition -= new Vector3(delta, 0f, 0f);
+        // Gerakkan seluruh segmen gambar
+        for (int i = 0; i < _transforms.Length; i++)
+        {
+            if (_transforms[i] != null)
+            {
+                _transforms[i].localPosition -= new Vector3(delta, 0f, 0f);
+            }
+        }
+
+        // Tentukan batas threshold perpindahan loop sesuai arah penempatan klon
+        float minThreshold = (_cloneDirection == CloneDirection.Behind)
+            ? _startPositionX - (_width * _totalSegments)
+            : _startPositionX - _width;
+
+        float maxThreshold = (_cloneDirection == CloneDirection.Behind)
+            ? _startPositionX + _width
+            : _startPositionX + (_width * _totalSegments);
 
         // Jika bergerak dari kanan ke kiri (scrollSpeed positif)
         if (_scrollSpeed > 0f)
         {
-            // Jika sprite 1 sudah keluar layar di sebelah kiri, pindahkan ke sebelah kanan sprite 2
-            if (_transform1.localPosition.x <= _startPositionX - _width)
+            for (int i = 0; i < _transforms.Length; i++)
             {
-                _transform1.localPosition = new Vector3(_transform2.localPosition.x + _width, _transform1.localPosition.y, _transform1.localPosition.z);
-            }
+                Transform current = _transforms[i];
+                if (current == null) continue;
 
-            // Jika sprite 2 sudah keluar layar di sebelah kiri, pindahkan ke sebelah kanan sprite 1
-            if (_transform2.localPosition.x <= _startPositionX - _width)
-            {
-                _transform2.localPosition = new Vector3(_transform1.localPosition.x + _width, _transform2.localPosition.y, _transform2.localPosition.z);
+                // Jika segmen sudah keluar layar di sebelah kiri, pindahkan ke ujung kanan
+                if (current.localPosition.x <= minThreshold)
+                {
+                    float maxX = GetMaxX();
+                    current.localPosition = new Vector3(maxX + _width, current.localPosition.y, current.localPosition.z);
+                }
             }
         }
-        // Jika arah scroll dibalik (ke kanan, scrollSpeed negatif)
+        // Jika arah scroll dibalik ke kanan (scrollSpeed negatif)
         else if (_scrollSpeed < 0f)
         {
-            if (_transform1.localPosition.x >= _startPositionX + _width)
+            for (int i = 0; i < _transforms.Length; i++)
             {
-                _transform1.localPosition = new Vector3(_transform2.localPosition.x - _width, _transform1.localPosition.y, _transform1.localPosition.z);
-            }
+                Transform current = _transforms[i];
+                if (current == null) continue;
 
-            if (_transform2.localPosition.x >= _startPositionX + _width)
-            {
-                _transform2.localPosition = new Vector3(_transform1.localPosition.x - _width, _transform2.localPosition.y, _transform2.localPosition.z);
+                // Jika segmen sudah keluar layar di sebelah kanan, pindahkan ke ujung kiri
+                if (current.localPosition.x >= maxThreshold)
+                {
+                    float minX = GetMinX();
+                    current.localPosition = new Vector3(minX - _width, current.localPosition.y, current.localPosition.z);
+                }
             }
         }
     }
 
+    private float GetMaxX()
+    {
+        float max = float.MinValue;
+        for (int i = 0; i < _transforms.Length; i++)
+        {
+            if (_transforms[i] != null && _transforms[i].localPosition.x > max)
+            {
+                max = _transforms[i].localPosition.x;
+            }
+        }
+        return max;
+    }
+
+    private float GetMinX()
+    {
+        float min = float.MaxValue;
+        for (int i = 0; i < _transforms.Length; i++)
+        {
+            if (_transforms[i] != null && _transforms[i].localPosition.x < min)
+            {
+                min = _transforms[i].localPosition.x;
+            }
+        }
+        return min;
+    }
+
     private void OnDestroy()
     {
-        if (_cloneRenderer != null)
+        if (_transforms != null)
         {
-            Destroy(_cloneRenderer.gameObject);
+            for (int i = 1; i < _transforms.Length; i++)
+            {
+                if (_transforms[i] != null && _transforms[i].gameObject != null)
+                {
+                    Destroy(_transforms[i].gameObject);
+                }
+            }
         }
     }
 
@@ -183,25 +270,39 @@ public class BackgroundLoop : MonoBehaviour
     }
 
     /// <summary>
-    /// Mengganti sprite pemandangan pada kedua renderer secara dinamis.
+    /// Mengganti sprite pemandangan pada seluruh segmen secara dinamis.
     /// </summary>
     public void SetSprite(Sprite newSprite)
     {
-        if (_spriteRenderer != null)
+        if (_renderers != null)
+        {
+            for (int i = 0; i < _renderers.Length; i++)
+            {
+                if (_renderers[i] != null)
+                {
+                    _renderers[i].sprite = newSprite;
+                }
+            }
+        }
+        else if (_spriteRenderer != null)
         {
             _spriteRenderer.sprite = newSprite;
         }
 
-        if (_cloneRenderer != null)
-        {
-            _cloneRenderer.sprite = newSprite;
-        }
-
         CalculateWidth();
 
-        if (_transform1 != null && _transform2 != null)
+        if (_transforms != null && _transforms.Length > 0 && _transforms[0] != null)
         {
-            _transform2.localPosition = new Vector3(_transform1.localPosition.x + _width, _transform1.localPosition.y, _transform1.localPosition.z);
+            float startX = _transforms[0].localPosition.x;
+            float dirMultiplier = (_cloneDirection == CloneDirection.Behind) ? -1f : 1f;
+
+            for (int i = 1; i < _transforms.Length; i++)
+            {
+                if (_transforms[i] != null)
+                {
+                    _transforms[i].localPosition = new Vector3(startX + (dirMultiplier * _width * i), _transforms[0].localPosition.y, _transforms[0].localPosition.z);
+                }
+            }
         }
     }
 }

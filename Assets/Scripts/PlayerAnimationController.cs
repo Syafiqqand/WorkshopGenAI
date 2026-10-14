@@ -13,13 +13,14 @@ public class PlayerAnimationController : MonoBehaviour
     [Tooltip("Nama state animasi dash di Animator Controller.")]
     [SerializeField] private string _dashStateName = "Dash";
 
-    [Tooltip("Nama state animasi slash/attack di Animator Controller.")]
-    [SerializeField] private string _slashStateName = "Slash";
+    [Tooltip("Daftar nama state animasi slash/attack combo di Animator Controller secara berurutan.")]
+    [SerializeField] private string[] _slashComboStates = new string[] { "Slash", "Slash 2", "Slash 3" };
 
     private Animator _animator;
     private string _currentAnimationState;
 
     public string CurrentAnimationState => _currentAnimationState;
+    public int SlashComboCount => _slashComboStates != null ? _slashComboStates.Length : 0;
 
     private void Reset()
     {
@@ -31,6 +32,11 @@ public class PlayerAnimationController : MonoBehaviour
         if (_animator == null)
         {
             _animator = GetComponent<Animator>();
+        }
+
+        if (_slashComboStates == null || _slashComboStates.Length == 0)
+        {
+            _slashComboStates = new string[] { "Slash", "Slash 2", "Slash 3" };
         }
     }
 
@@ -79,10 +85,14 @@ public class PlayerAnimationController : MonoBehaviour
     }
 
     /// <summary>
-    /// Memainkan animasi Slash/Attack.
+    /// Memainkan animasi Slash/Attack berdasarkan nomor urut kombo (0 = Slash 1, 1 = Slash 2, 2 = Slash 3).
     /// </summary>
-    public void PlaySlash(bool forceRestart = false)
+    public void PlaySlash(int comboIndex = 0, bool forceRestart = false)
     {
-        PlayAnimation(_slashStateName, forceRestart);
+        if (_slashComboStates != null && _slashComboStates.Length > 0)
+        {
+            int index = Mathf.Clamp(comboIndex, 0, _slashComboStates.Length - 1);
+            PlayAnimation(_slashComboStates[index], forceRestart);
+        }
     }
 }

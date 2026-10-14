@@ -2,6 +2,7 @@ using System.Collections;
 using UnityEngine;
 
 [RequireComponent(typeof(Rigidbody2D))]
+[RequireComponent(typeof(Collider2D))]
 public class PlayerController : MonoBehaviour
 {
     [Header("Dependencies")]
@@ -22,12 +23,15 @@ public class PlayerController : MonoBehaviour
     [Tooltip("Waktu jeda (cooldown) sebelum player bisa dash kembali.")]
     [SerializeField] private float _dashCooldown = 0.8f;
 
-    [Header("Attack / Slash")]
-    [Tooltip("Durasi animasi serangan slash dalam detik.")]
+    [Header("Attack / Slash Combo")]
+    [Tooltip("Durasi tiap animasi tebasan slash dalam detik.")]
     [SerializeField] private float _attackDuration = 0.35f;
 
-    [Tooltip("Waktu jeda (cooldown) sebelum serangan berikutnya.")]
-    [SerializeField] private float _attackCooldown = 0.4f;
+    [Tooltip("Batas toleransi jeda waktu (detik) setelah tebasan selesai sebelum combo di-reset kembali ke tebasan pertama.")]
+    [SerializeField] private float _comboResetTime = 0.5f;
+
+    [Tooltip("Waktu jeda cooldown setelah kombo ke-3 (finisher) selesai sebelum bisa menyerang lagi.")]
+    [SerializeField] private float _finisherCooldown = 0.2f;
 
     [Header("Visual & Animation")]
     [Tooltip("Gunakan flipX pada SpriteRenderer saat menghadap kiri/kanan.")]
@@ -45,8 +49,15 @@ public class PlayerController : MonoBehaviour
     private bool _canAttack = true;
     private float _facingDirection = 1f; // 1 = kanan, -1 = kiri (default menghadap kanan)
 
+    // Variabel state untuk kombo slash
+    private int _comboIndex = 0;
+    private bool _comboQueued = false;
+    private float _lastAttackFinishTime = -100f;
+    private Coroutine _attackCoroutine;
+
     public bool IsDashing => _isDashing;
     public bool IsAttacking => _isAttacking;
+    public int ComboIndex => _comboIndex;
 
     private void Reset()
     {
@@ -72,6 +83,7 @@ public class PlayerController : MonoBehaviour
         if (_rb != null)
         {
             _rb.freezeRotation = true;
+            _rb.collisionDetectionMode = CollisionDetectionMode2D.Continuous;
         }
 
         if (_animationController == null)
@@ -119,6 +131,12 @@ public class PlayerController : MonoBehaviour
 
     private void Update()
     {
+        // Reset kombo kembali ke tebasan pertama jika pemain tidak menekan tombol lagi dalam kurun waktu jeda
+        if (!_isAttacking && _comboIndex > 0 && Time.time - _lastAttackFinishTime > _comboResetTime)
+        {
+            _comboIndex = 0;
+        }
+
         HandleVisualFlip();
         HandleAnimation();
     }
@@ -130,32 +148,75 @@ public class PlayerController : MonoBehaviour
 
     private void OnAttack()
     {
-        if (!_canAttack || _isAttacking || _isDashing) return;
+        if (!_canAttack || _isDashing) return;
 
-        StartCoroutine(AttackRoutine());
+        int maxCombo = _animationController != null ? _animationController.SlashComboCount : 3;
+
+        // Jika player sedang menebas dan mengklik lagi, buffer/queue serangan kombo berikutnya
+        if (_isAttacking)
+        {
+            if (_comboIndex < maxCombo - 1)
+            {
+                _comboQueued = true;
+            }
+            return;
+        }
+
+        // Jika waktu jeda dari tebasan sebelumnya sudah melebihi batas waktu combo, reset ke serangan 1
+        if (Time.time - _lastAttackFinishTime > _comboResetTime)
+        {
+            _comboIndex = 0;
+        }
+
+        if (_attackCoroutine != null)
+        {
+            StopCoroutine(_attackCoroutine);
+        }
+        _attackCoroutine = StartCoroutine(AttackComboRoutine());
     }
 
-    private IEnumerator AttackRoutine()
+    private IEnumerator AttackComboRoutine()
     {
-        _canAttack = false;
         _isAttacking = true;
+        _comboQueued = false;
 
+        int maxCombo = _animationController != null ? _animationController.SlashComboCount : 3;
+
+        // Mainkan animasi slash sesuai urutan combo saat ini (0 = Slash 1, 1 = Slash 2, 2 = Slash 3)
         if (_animationController != null)
         {
-            _animationController.PlaySlash(forceRestart: true);
+            _animationController.PlaySlash(_comboIndex, forceRestart: true);
         }
 
         yield return new WaitForSeconds(_attackDuration);
 
+        _lastAttackFinishTime = Time.time;
         _isAttacking = false;
 
-        float remainingCooldown = _attackCooldown - _attackDuration;
-        if (remainingCooldown > 0f)
+        // Jika baru saja menyelesaikan kombo terakhir (finisher)
+        if (_comboIndex >= maxCombo - 1)
         {
-            yield return new WaitForSeconds(remainingCooldown);
-        }
+            _comboIndex = 0;
+            _comboQueued = false;
 
-        _canAttack = true;
+            if (_finisherCooldown > 0f)
+            {
+                _canAttack = false;
+                yield return new WaitForSeconds(_finisherCooldown);
+                _canAttack = true;
+            }
+        }
+        else
+        {
+            _comboIndex++;
+
+            // Jika pemain sempat mengklik lagi saat animasi sedang berjalan (input queuing)
+            if (_comboQueued)
+            {
+                _comboQueued = false;
+                _attackCoroutine = StartCoroutine(AttackComboRoutine());
+            }
+        }
     }
 
     private void OnDash()
@@ -165,7 +226,14 @@ public class PlayerController : MonoBehaviour
         // Jika sedang menyerang, batalkan attack agar dash diprioritaskan
         if (_isAttacking)
         {
+            if (_attackCoroutine != null)
+            {
+                StopCoroutine(_attackCoroutine);
+            }
             _isAttacking = false;
+            _comboQueued = false;
+            _comboIndex = 0;
+            _canAttack = true;
         }
 
         // Tentukan arah dash: jika sedang input arah, ikuti input. Jika diam, ikuti arah hadap terakhir.
@@ -255,7 +323,7 @@ public class PlayerController : MonoBehaviour
         // 2. Slash/Attack saat sedang menyerang
         else if (_isAttacking)
         {
-            _animationController.PlaySlash();
+            _animationController.PlaySlash(_comboIndex);
         }
         // 3. Walking saat bergerak horizontal
         else if (Mathf.Abs(_gameInput.MovementX) > 0.01f)
