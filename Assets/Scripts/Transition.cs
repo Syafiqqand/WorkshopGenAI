@@ -1,0 +1,173 @@
+using System;
+using System.Collections;
+using UnityEngine;
+
+public class Transition : MonoBehaviour
+{
+    [Header("Animator Reference")]
+    [Tooltip("Komponen Animator yang berisi state animasi Fade In dan Fade Out.")]
+    [SerializeField] private Animator _animator;
+
+    [Header("Animation State Names")]
+    [Tooltip("Nama state animasi Fade In di Animator Controller.")]
+    [SerializeField] private string _fadeInStateName = "Fade In";
+
+    [Tooltip("Nama state animasi Fade Out di Animator Controller.")]
+    [SerializeField] private string _fadeOutStateName = "Fade Out";
+
+    private Coroutine _transitionCoroutine;
+
+    private void Awake()
+    {
+        if (_animator == null)
+        {
+            _animator = GetComponent<Animator>();
+            if (_animator == null)
+            {
+                _animator = GetComponentInChildren<Animator>(true);
+            }
+        }
+    }
+
+    private void Start()
+    {
+        // Pastikan GameObject transisi selalu nonaktif di awal selain saat sedang digunakan
+        gameObject.SetActive(false);
+    }
+
+    /// <summary>
+    /// Memulai rangkaian transisi: Fade In -> callback onBlackScreen -> Fade Out -> callback onComplete -> Nonaktifkan GameObject.
+    /// </summary>
+    public void PlayFadeInOut(Action onBlackScreen = null, Action onComplete = null)
+    {
+        gameObject.SetActive(true);
+
+        if (_transitionCoroutine != null)
+        {
+            StopCoroutine(_transitionCoroutine);
+        }
+        _transitionCoroutine = StartCoroutine(FadeInOutRoutine(onBlackScreen, onComplete));
+    }
+
+    private IEnumerator FadeInOutRoutine(Action onBlackScreen, Action onComplete)
+    {
+        // 1. Putar Fade In dan tunggu persis sepanjang durasi asli animasinya
+        yield return StartCoroutine(PlayStateAndWait(_fadeInStateName));
+
+        // Layar sedang tertutup penuh: eksekusi aksi (misal matikan UI prolog)
+        onBlackScreen?.Invoke();
+
+        // 2. Langsung lanjutkan dengan Fade Out dan tunggu persis sepanjang durasi asli animasinya
+        yield return StartCoroutine(PlayStateAndWait(_fadeOutStateName));
+
+        // Transisi selesai: eksekusi aksi (misal aktifkan player & gameplay input)
+        onComplete?.Invoke();
+
+        // Pastikan GameObject transisi kembali nonaktif
+        gameObject.SetActive(false);
+    }
+
+    /// <summary>
+    /// Memutar hanya animasi Fade In (layar menggelap / tertutup penuh) lalu mengeksekusi onComplete.
+    /// </summary>
+    public void PlayFadeIn(Action onComplete = null)
+    {
+        gameObject.SetActive(true);
+
+        if (_transitionCoroutine != null)
+        {
+            StopCoroutine(_transitionCoroutine);
+        }
+        _transitionCoroutine = StartCoroutine(FadeInOnlyRoutine(onComplete));
+    }
+
+    private IEnumerator FadeInOnlyRoutine(Action onComplete)
+    {
+        // Putar Fade In dan tunggu sampai selesai
+        yield return StartCoroutine(PlayStateAndWait(_fadeInStateName));
+
+        // Eksekusi aksi setelah layar gelap penuh
+        onComplete?.Invoke();
+
+        // Pastikan GameObject transisi kembali nonaktif
+        gameObject.SetActive(false);
+    }
+
+    /// <summary>
+    /// Memutar hanya animasi Fade Out (layar perlahan terbuka dari gelap ke transparan) lalu mengeksekusi onComplete.
+    /// </summary>
+    public void PlayFadeOut(Action onComplete = null)
+    {
+        gameObject.SetActive(true);
+
+        if (_transitionCoroutine != null)
+        {
+            StopCoroutine(_transitionCoroutine);
+        }
+        _transitionCoroutine = StartCoroutine(FadeOutOnlyRoutine(onComplete));
+    }
+
+    private IEnumerator FadeOutOnlyRoutine(Action onComplete)
+    {
+        // Putar Fade Out dan tunggu sampai selesai
+        yield return StartCoroutine(PlayStateAndWait(_fadeOutStateName));
+
+        // Eksekusi aksi setelah layar kembali terang
+        onComplete?.Invoke();
+
+        // Pastikan GameObject transisi kembali nonaktif
+        gameObject.SetActive(false);
+    }
+
+    /// <summary>
+    /// Memutar state animasi tertentu dan otomatis menunggu sampai durasi asli klip animasi tersebut selesai.
+    /// </summary>
+    private IEnumerator PlayStateAndWait(string stateName)
+    {
+        if (_animator == null) yield break;
+
+        _animator.Play(stateName, -1, 0f);
+
+        // Tunggu satu frame agar Animator mengevaluasi dan berpindah ke state baru
+        yield return null;
+
+        // Ambil panjang durasi dari state yang sedang berjalan
+        AnimatorStateInfo stateInfo = _animator.GetCurrentAnimatorStateInfo(0);
+        float duration = stateInfo.length;
+
+        // Sesuaikan dengan kecepatan putar (speed) jika ada
+        if (stateInfo.speed > 0f)
+        {
+            duration /= stateInfo.speed;
+        }
+
+        // Fallback jika stateInfo belum siap membaca length
+        if (duration <= 0.01f)
+        {
+            duration = GetClipDuration(stateName);
+        }
+
+        if (duration > 0.01f)
+        {
+            yield return new WaitForSeconds(duration);
+        }
+    }
+
+    /// <summary>
+    /// Mencari durasi asli file AnimationClip berdasarkan nama state/clip.
+    /// </summary>
+    private float GetClipDuration(string stateOrClipName)
+    {
+        if (_animator != null && _animator.runtimeAnimatorController != null)
+        {
+            foreach (AnimationClip clip in _animator.runtimeAnimatorController.animationClips)
+            {
+                if (clip != null && (clip.name.Equals(stateOrClipName, StringComparison.OrdinalIgnoreCase) || stateOrClipName.Contains(clip.name)))
+                {
+                    return clip.length;
+                }
+            }
+        }
+        return 0.5f; // Fallback aman
+    }
+}

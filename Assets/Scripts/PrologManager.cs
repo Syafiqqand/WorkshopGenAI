@@ -50,6 +50,14 @@ public class PrologManager : MonoBehaviour
     [Tooltip("Daftar dialog berurutan. Setiap elemen memiliki dropdown pemilihan pembicara (Yumo / Ketua) dan isi teks.")]
     [SerializeField] private DialogLine[] _dialogLines;
 
+    [Header("Dialog Jam")]
+    [Tooltip("GameObject panel/image jam tangan yang ditampilkan saat dialog jam.")]
+    [SerializeField] private GameObject _panelImageJamTangan;
+
+    [Tooltip("Daftar teks dialog untuk dialog jam (monolog Yumo setelah diberi jam antik).")]
+    [TextArea(2, 5)]
+    [SerializeField] private string[] _clockDialogLines;
+
     [Header("Typewriter Settings")]
     [Tooltip("Kecepatan animasi mengetik (detik per karakter). Makin kecil nilainya makin cepat.")]
     [Range(0.01f, 0.1f)]
@@ -59,7 +67,16 @@ public class PrologManager : MonoBehaviour
     [Tooltip("Mulai dialog secara otomatis saat GameObject ini aktif jika belum dipanggil GameManager.")]
     [SerializeField] private bool _autoStartOnAwake = true;
 
+    public enum ProloguePhase
+    {
+        PrologKarakter,
+        DialogJam,
+        Completed
+    }
+
+    private ProloguePhase _currentPhase = ProloguePhase.PrologKarakter;
     private int _currentLineIndex = 0;
+    private int _clockLineIndex = 0;
     private bool _isTyping = false;
     private Coroutine _typingCoroutine;
 
@@ -77,7 +94,7 @@ public class PrologManager : MonoBehaviour
     }
 
     /// <summary>
-    /// Memulai alur prolog dari dialog pertama.
+    /// Memulai alur prolog dari dialog karakter pertama.
     /// </summary>
     public void StartPrologue()
     {
@@ -87,7 +104,21 @@ public class PrologManager : MonoBehaviour
             GameManager.Instance.SetPlayerActive(false);
         }
 
+        _currentPhase = ProloguePhase.PrologKarakter;
         _currentLineIndex = 0;
+        _clockLineIndex = 0;
+
+        // Sembunyikan panel image jam tangan di awal dialog karakter
+        if (_panelImageJamTangan != null)
+        {
+            _panelImageJamTangan.SetActive(false);
+        }
+
+        if (_dialogText != null)
+        {
+            _dialogText.gameObject.SetActive(true);
+        }
+
         DisplayCurrentLine();
     }
 
@@ -104,18 +135,26 @@ public class PrologManager : MonoBehaviour
             else
             {
                 // Kondisi 2: Jika animasi text sudah selesai, lanjut ke dialog berikutnya
-                _currentLineIndex++;
-                DisplayCurrentLine();
+                if (_currentPhase == ProloguePhase.PrologKarakter)
+                {
+                    _currentLineIndex++;
+                    DisplayCurrentLine();
+                }
+                else if (_currentPhase == ProloguePhase.DialogJam)
+                {
+                    _clockLineIndex++;
+                    DisplayClockLine();
+                }
             }
         }
     }
 
     private void DisplayCurrentLine()
     {
-        // Jika seluruh dialog sudah habis, akhiri prolog dan mulai gameplay
+        // Jika seluruh dialog karakter sudah habis, lanjut ke alur dialog jam / transisi
         if (_dialogLines == null || _dialogLines.Length == 0 || _currentLineIndex >= _dialogLines.Length)
         {
-            EndPrologue();
+            OnInitialDialogueFinished();
             return;
         }
 
@@ -125,11 +164,104 @@ public class PrologManager : MonoBehaviour
         UpdateSpeakerVisual(line.Speaker);
 
         // Mulai animasi efek mengetik teks
+        StartTyping(line.Text);
+    }
+
+    private void OnInitialDialogueFinished()
+    {
         if (_typingCoroutine != null)
         {
             StopCoroutine(_typingCoroutine);
         }
-        _typingCoroutine = StartCoroutine(TypewriterRoutine(line.Text));
+
+        // Cek apakah ada dialog jam
+        if (_clockDialogLines != null && _clockDialogLines.Length > 0)
+        {
+            if (GameManager.Instance != null)
+            {
+                GameManager.Instance.StartClockDialogueTransition();
+            }
+            else
+            {
+                SetupClockDialogueVisuals();
+                StartClockDialogue();
+            }
+        }
+        else
+        {
+            EndPrologue();
+        }
+    }
+
+    /// <summary>
+    /// Menyiapkan visual UI untuk Dialog Jam (dipanggil di tengah transisi saat layar hitam).
+    /// </summary>
+    public void SetupClockDialogueVisuals()
+    {
+        _currentPhase = ProloguePhase.DialogJam;
+        _clockLineIndex = 0;
+
+        // Nonaktifkan gambar karakter Yumo dan Ketua
+        if (_imageYumo != null) _imageYumo.gameObject.SetActive(false);
+        if (_imageKetua != null) _imageKetua.gameObject.SetActive(false);
+
+        // Hanya aktifkan panel image jam tangan, name text, dan isi text dialog
+        if (_panelImageJamTangan != null) _panelImageJamTangan.SetActive(true);
+        if (_dialogText != null) _dialogText.gameObject.SetActive(true);
+
+        if (_speakerNameText != null)
+        {
+            _speakerNameText.gameObject.SetActive(true);
+            _speakerNameText.text = "Yumo";
+        }
+
+        if (_dialogText != null)
+        {
+            _dialogText.text = "";
+        }
+    }
+
+    /// <summary>
+    /// Memulai alur teks Dialog Jam (dipanggil saat transisi selesai).
+    /// </summary>
+    public void StartClockDialogue()
+    {
+        _currentPhase = ProloguePhase.DialogJam;
+
+        // Update jam langsung ke jam setengah 4 sore (15:30)
+        if (TimeManager.Instance != null)
+        {
+            TimeManager.Instance.SetTime(15, 30);
+        }
+
+        DisplayClockLine();
+    }
+
+    private void DisplayClockLine()
+    {
+        // Jika seluruh dialog jam sudah selesai, akhiri prolog sepenuhnya
+        if (_clockDialogLines == null || _clockDialogLines.Length == 0 || _clockLineIndex >= _clockDialogLines.Length)
+        {
+            EndPrologue();
+            return;
+        }
+
+        // Pastikan nama pembicara tetap "Yumo" sepanjang dialog jam
+        if (_speakerNameText != null)
+        {
+            _speakerNameText.text = "Yumo";
+        }
+
+        StartTyping(_clockDialogLines[_clockLineIndex]);
+    }
+
+    private void StartTyping(string text)
+    {
+        if (_typingCoroutine != null)
+        {
+            StopCoroutine(_typingCoroutine);
+        }
+        _typingCoroutine = StartCoroutine(TypewriterRoutine(text));
     }
 
     private IEnumerator TypewriterRoutine(string fullText)
@@ -157,9 +289,22 @@ public class PrologManager : MonoBehaviour
             StopCoroutine(_typingCoroutine);
         }
 
-        if (_dialogText != null && _dialogLines != null && _currentLineIndex < _dialogLines.Length)
+        if (_dialogText != null)
         {
-            _dialogText.text = _dialogLines[_currentLineIndex].Text;
+            if (_currentPhase == ProloguePhase.PrologKarakter)
+            {
+                if (_dialogLines != null && _currentLineIndex < _dialogLines.Length)
+                {
+                    _dialogText.text = _dialogLines[_currentLineIndex].Text;
+                }
+            }
+            else if (_currentPhase == ProloguePhase.DialogJam)
+            {
+                if (_clockDialogLines != null && _clockLineIndex < _clockDialogLines.Length)
+                {
+                    _dialogText.text = _clockDialogLines[_clockLineIndex];
+                }
+            }
         }
 
         _isTyping = false;

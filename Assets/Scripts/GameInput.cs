@@ -20,6 +20,11 @@ public class GameInput : MonoBehaviour
     public event Action OnAttackTriggered;
 
     /// <summary>
+    /// Event yang dipanggil saat tombol interaksi (E) ditekan.
+    /// </summary>
+    public event Action OnInteractTriggered;
+
+    /// <summary>
     /// Nilai input horizontal (-1f untuk kiri/A, 0f untuk diam, 1f untuk kanan/D).
     /// </summary>
     public float MovementX { get; private set; }
@@ -61,6 +66,7 @@ public class GameInput : MonoBehaviour
         ReadMovementInput();
         ReadDashInput();
         ReadAttackInput();
+        ReadInteractInput();
     }
 
     private void ReadMovementInput()
@@ -97,6 +103,15 @@ public class GameInput : MonoBehaviour
         if (Input.GetMouseButtonDown(0))
         {
             OnAttackTriggered?.Invoke();
+        }
+    }
+
+    private void ReadInteractInput()
+    {
+        // Interaksi dengan tombol E
+        if (Input.GetKeyDown(KeyCode.E))
+        {
+            OnInteractTriggered?.Invoke();
         }
     }
 
