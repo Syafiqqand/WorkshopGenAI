@@ -13,19 +13,12 @@ public class BackgroundLoop : MonoBehaviour
     [Tooltip("Status apakah background sedang berjalan.")]
     [SerializeField] private bool _isScrolling = true;
 
-    public enum CloneDirection
-    {
-        Behind,
-        InFront
-    }
-
     [Header("Loop Configuration")]
-    [Tooltip("Arah penempatan klon gambar. 'Behind' akan menempatkan klon di belakang (-X) gambar utama.")]
-    [SerializeField] private CloneDirection _cloneDirection = CloneDirection.Behind;
+    [Tooltip("Jumlah gambar kloning di belakang gambar utama (arah -X).")]
+    [SerializeField] private int _segmentsBehind = 7;
 
-    [Tooltip("Jumlah segmen gambar yang berjejer (default 4 agar latar belakang lebih panjang).")]
-    [Range(2, 8)]
-    [SerializeField] private int _totalSegments = 4;
+    [Tooltip("Jumlah gambar kloning di depan gambar utama (arah +X).")]
+    [SerializeField] private int _segmentsInFront = 5;
 
     private Transform[] _transforms;
     private SpriteRenderer[] _renderers;
@@ -44,17 +37,19 @@ public class BackgroundLoop : MonoBehaviour
         set => _isScrolling = value;
     }
 
-    public int TotalSegments
+    public int SegmentsBehind
     {
-        get => _totalSegments;
-        set => _totalSegments = Mathf.Max(2, value);
+        get => _segmentsBehind;
+        set => _segmentsBehind = Mathf.Max(0, value);
     }
 
-    public CloneDirection Direction
+    public int SegmentsInFront
     {
-        get => _cloneDirection;
-        set => _cloneDirection = value;
+        get => _segmentsInFront;
+        set => _segmentsInFront = Mathf.Max(0, value);
     }
+
+    public int TotalSegments => Mathf.Max(0, _segmentsBehind) + 1 + Mathf.Max(0, _segmentsInFront);
 
     private void Reset()
     {
@@ -78,9 +73,9 @@ public class BackgroundLoop : MonoBehaviour
     {
         if (_spriteRenderer == null) return;
 
-        _totalSegments = Mathf.Max(2, _totalSegments);
-        _transforms = new Transform[_totalSegments];
-        _renderers = new SpriteRenderer[_totalSegments];
+        int totalCount = TotalSegments;
+        _transforms = new Transform[totalCount];
+        _renderers = new SpriteRenderer[totalCount];
 
         _transforms[0] = _spriteRenderer.transform;
         _renderers[0] = _spriteRenderer;
@@ -90,7 +85,7 @@ public class BackgroundLoop : MonoBehaviour
 
         if (_width <= 0f) return;
 
-        // Buat kloningan hingga mencapai total segmen yang diinginkan (default di belakang gambar utama)
+        // Generate 7 gambar di belakang (-X) dan 5 gambar di depan (+X)
         CreateSegmentClones();
     }
 
@@ -114,14 +109,14 @@ public class BackgroundLoop : MonoBehaviour
 
     private void CreateSegmentClones()
     {
-        float dirMultiplier = (_cloneDirection == CloneDirection.Behind) ? -1f : 1f;
+        int currentIndex = 1;
 
-        for (int i = 1; i < _totalSegments; i++)
+        // 1. Generate klon di belakang gambar utama (arah -X)
+        for (int i = 1; i <= _segmentsBehind; i++)
         {
             GameObject cloneObj = Instantiate(_spriteRenderer.gameObject, _transforms[0].parent);
-            cloneObj.name = $"{_spriteRenderer.gameObject.name}_LoopClone_{i}";
+            cloneObj.name = $"{_spriteRenderer.gameObject.name}_Behind_{i}";
 
-            // Hapus script BackgroundLoop pada clone agar tidak terjadi duplikasi proses
             BackgroundLoop cloneScript = cloneObj.GetComponent<BackgroundLoop>();
             if (cloneScript != null)
             {
@@ -131,8 +126,7 @@ public class BackgroundLoop : MonoBehaviour
             Transform cloneTransform = cloneObj.transform;
             SpriteRenderer cloneRenderer = cloneObj.GetComponent<SpriteRenderer>();
 
-            // Samakan hierarki, skala, dan rotasi dengan objek utama
-            cloneTransform.SetSiblingIndex(_transforms[0].GetSiblingIndex() + i);
+            cloneTransform.SetSiblingIndex(_transforms[0].GetSiblingIndex() + currentIndex);
             cloneTransform.localScale = _transforms[0].localScale;
             cloneTransform.localRotation = _transforms[0].localRotation;
 
@@ -142,11 +136,43 @@ public class BackgroundLoop : MonoBehaviour
                 cloneRenderer.sortingOrder = _spriteRenderer.sortingOrder;
             }
 
-            // Posisikan klon di belakang (atau depan) gambar utama sesuai konfigurasi
-            cloneTransform.localPosition = new Vector3(_startPositionX + (dirMultiplier * _width * i), _transforms[0].localPosition.y, _transforms[0].localPosition.z);
+            cloneTransform.localPosition = new Vector3(_startPositionX - (_width * i), _transforms[0].localPosition.y, _transforms[0].localPosition.z);
 
-            _transforms[i] = cloneTransform;
-            _renderers[i] = cloneRenderer;
+            _transforms[currentIndex] = cloneTransform;
+            _renderers[currentIndex] = cloneRenderer;
+            currentIndex++;
+        }
+
+        // 2. Generate klon di depan gambar utama (arah +X)
+        for (int i = 1; i <= _segmentsInFront; i++)
+        {
+            GameObject cloneObj = Instantiate(_spriteRenderer.gameObject, _transforms[0].parent);
+            cloneObj.name = $"{_spriteRenderer.gameObject.name}_InFront_{i}";
+
+            BackgroundLoop cloneScript = cloneObj.GetComponent<BackgroundLoop>();
+            if (cloneScript != null)
+            {
+                Destroy(cloneScript);
+            }
+
+            Transform cloneTransform = cloneObj.transform;
+            SpriteRenderer cloneRenderer = cloneObj.GetComponent<SpriteRenderer>();
+
+            cloneTransform.SetSiblingIndex(_transforms[0].GetSiblingIndex() + currentIndex);
+            cloneTransform.localScale = _transforms[0].localScale;
+            cloneTransform.localRotation = _transforms[0].localRotation;
+
+            if (cloneRenderer != null)
+            {
+                cloneRenderer.sortingLayerID = _spriteRenderer.sortingLayerID;
+                cloneRenderer.sortingOrder = _spriteRenderer.sortingOrder;
+            }
+
+            cloneTransform.localPosition = new Vector3(_startPositionX + (_width * i), _transforms[0].localPosition.y, _transforms[0].localPosition.z);
+
+            _transforms[currentIndex] = cloneTransform;
+            _renderers[currentIndex] = cloneRenderer;
+            currentIndex++;
         }
     }
 
@@ -170,14 +196,9 @@ public class BackgroundLoop : MonoBehaviour
             }
         }
 
-        // Tentukan batas threshold perpindahan loop sesuai arah penempatan klon
-        float minThreshold = (_cloneDirection == CloneDirection.Behind)
-            ? _startPositionX - (_width * _totalSegments)
-            : _startPositionX - _width;
-
-        float maxThreshold = (_cloneDirection == CloneDirection.Behind)
-            ? _startPositionX + _width
-            : _startPositionX + (_width * _totalSegments);
+        // Tentukan batas threshold perpindahan loop
+        float minThreshold = _startPositionX - (_width * _segmentsBehind) - (_width * 0.5f);
+        float maxThreshold = _startPositionX + (_width * _segmentsInFront) + (_width * 0.5f);
 
         // Jika bergerak dari kanan ke kiri (scrollSpeed positif)
         if (_scrollSpeed > 0f)
@@ -187,7 +208,7 @@ public class BackgroundLoop : MonoBehaviour
                 Transform current = _transforms[i];
                 if (current == null) continue;
 
-                // Jika segmen sudah keluar layar di sebelah kiri, pindahkan ke ujung kanan
+                // Jika segmen sudah keluar layar di sebelah kiri, pindahkan ke ujung paling kanan
                 if (current.localPosition.x <= minThreshold)
                 {
                     float maxX = GetMaxX();
@@ -203,7 +224,7 @@ public class BackgroundLoop : MonoBehaviour
                 Transform current = _transforms[i];
                 if (current == null) continue;
 
-                // Jika segmen sudah keluar layar di sebelah kanan, pindahkan ke ujung kiri
+                // Jika segmen sudah keluar layar di sebelah kanan, pindahkan ke ujung paling kiri
                 if (current.localPosition.x >= maxThreshold)
                 {
                     float minX = GetMinX();
@@ -290,19 +311,33 @@ public class BackgroundLoop : MonoBehaviour
         }
 
         CalculateWidth();
+        ResetSegmentPositions();
+    }
 
-        if (_transforms != null && _transforms.Length > 0 && _transforms[0] != null)
+    private void ResetSegmentPositions()
+    {
+        if (_transforms == null || _transforms.Length == 0 || _transforms[0] == null) return;
+
+        float startX = _startPositionX;
+        _transforms[0].localPosition = new Vector3(startX, _transforms[0].localPosition.y, _transforms[0].localPosition.z);
+
+        int currentIndex = 1;
+        for (int i = 1; i <= _segmentsBehind && currentIndex < _transforms.Length; i++)
         {
-            float startX = _transforms[0].localPosition.x;
-            float dirMultiplier = (_cloneDirection == CloneDirection.Behind) ? -1f : 1f;
-
-            for (int i = 1; i < _transforms.Length; i++)
+            if (_transforms[currentIndex] != null)
             {
-                if (_transforms[i] != null)
-                {
-                    _transforms[i].localPosition = new Vector3(startX + (dirMultiplier * _width * i), _transforms[0].localPosition.y, _transforms[0].localPosition.z);
-                }
+                _transforms[currentIndex].localPosition = new Vector3(startX - (_width * i), _transforms[currentIndex].localPosition.y, _transforms[currentIndex].localPosition.z);
             }
+            currentIndex++;
+        }
+
+        for (int i = 1; i <= _segmentsInFront && currentIndex < _transforms.Length; i++)
+        {
+            if (_transforms[currentIndex] != null)
+            {
+                _transforms[currentIndex].localPosition = new Vector3(startX + (_width * i), _transforms[currentIndex].localPosition.y, _transforms[currentIndex].localPosition.z);
+            }
+            currentIndex++;
         }
     }
 }

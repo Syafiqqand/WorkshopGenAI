@@ -3,11 +3,18 @@ using UnityEngine;
 
 [RequireComponent(typeof(Rigidbody2D))]
 [RequireComponent(typeof(Collider2D))]
-public class PlayerController : MonoBehaviour
+public class PlayerController : MonoBehaviour, IDamageable
 {
     [Header("Dependencies")]
     [Tooltip("Referensi ke GameInput. Jika kosong, akan otomatis mencari di objek ini atau scene.")]
     [SerializeField] private GameInput _gameInput;
+
+    [Header("Health")]
+    [Tooltip("Jumlah Health Points maksimum player.")]
+    [SerializeField] private int _maxHealth = 100;
+    private int _currentHealth;
+    private bool _isDead = false;
+    private bool _isTakingDamage = false;
 
     [Header("Movement")]
     [Tooltip("Kecepatan gerak horizontal player.")]
@@ -33,6 +40,29 @@ public class PlayerController : MonoBehaviour
     [Tooltip("Waktu jeda cooldown setelah kombo ke-3 (finisher) selesai sebelum bisa menyerang lagi.")]
     [SerializeField] private float _finisherCooldown = 0.2f;
 
+    [Header("Hitboxes")]
+    [Tooltip("Collider trigger untuk serangan Slash 1 (Hitbox 1).")]
+    [SerializeField] private Collider2D _hitbox1;
+
+    [Tooltip("Collider trigger untuk serangan Slash 2 (Hitbox 2).")]
+    [SerializeField] private Collider2D _hitbox2;
+
+    [Tooltip("Collider trigger untuk serangan Slash 3 (Hitbox 3).")]
+    [SerializeField] private Collider2D _hitbox3;
+
+    [Header("Damage Settings")]
+    [Tooltip("Nilai damage untuk serangan Slash 1.")]
+    [SerializeField] private int _slash1Damage = 15;
+
+    [Tooltip("Nilai damage untuk serangan Slash 2.")]
+    [SerializeField] private int _slash2Damage = 15;
+
+    [Tooltip("Nilai damage untuk serangan Slash 3.")]
+    [SerializeField] private int _slash3Damage = 25;
+
+    [Tooltip("Durasi jeda animasi saat player terkena serangan.")]
+    [SerializeField] private float _takeDamageDuration = 0.25f;
+
     [Header("Visual & Animation")]
     [Tooltip("Gunakan flipX pada SpriteRenderer saat menghadap kiri/kanan.")]
     [SerializeField] private bool _useFlipX = true;
@@ -43,6 +73,10 @@ public class PlayerController : MonoBehaviour
     private Rigidbody2D _rb;
     private Collider2D _collider;
     private SpriteRenderer _spriteRenderer;
+    private HitboxDamageTrigger _hitbox1Trigger;
+    private HitboxDamageTrigger _hitbox2Trigger;
+    private HitboxDamageTrigger _hitbox3Trigger;
+
     private bool _isDashing;
     private bool _canDash = true;
     private bool _isAttacking;
@@ -54,7 +88,11 @@ public class PlayerController : MonoBehaviour
     private bool _comboQueued = false;
     private float _lastAttackFinishTime = -100f;
     private Coroutine _attackCoroutine;
+    private Coroutine _takeDamageCoroutine;
 
+    public int CurrentHealth => _currentHealth;
+    public int MaxHealth => _maxHealth;
+    public bool IsDead => _isDead;
     public bool IsDashing => _isDashing;
     public bool IsAttacking => _isAttacking;
     public int ComboIndex => _comboIndex;
@@ -76,12 +114,15 @@ public class PlayerController : MonoBehaviour
 
     private void Awake()
     {
+        _currentHealth = _maxHealth;
         _rb = GetComponent<Rigidbody2D>();
         _collider = GetComponent<Collider2D>();
         _spriteRenderer = GetComponent<SpriteRenderer>();
 
         if (_rb != null)
         {
+            _rb.gravityScale = 0f;
+            _rb.sleepMode = RigidbodySleepMode2D.NeverSleep;
             _rb.freezeRotation = true;
             _rb.collisionDetectionMode = CollisionDetectionMode2D.Continuous;
         }
@@ -91,7 +132,50 @@ public class PlayerController : MonoBehaviour
             _animationController = GetComponent<PlayerAnimationController>();
         }
 
+        SetupHitboxes();
         ResolveGameInput();
+    }
+
+    private void SetupHitboxes()
+    {
+        // Auto-find child Hitbox jika belum di-assign di Inspector
+        if (_hitbox1 == null)
+        {
+            Transform t1 = transform.Find("Hitbox 1");
+            if (t1 != null) _hitbox1 = t1.GetComponent<Collider2D>();
+        }
+
+        if (_hitbox2 == null)
+        {
+            Transform t2 = transform.Find("Hitbox 2");
+            if (t2 != null) _hitbox2 = t2.GetComponent<Collider2D>();
+        }
+
+        if (_hitbox3 == null)
+        {
+            Transform t3 = transform.Find("Hitbox 3");
+            if (t3 != null) _hitbox3 = t3.GetComponent<Collider2D>();
+        }
+
+        _hitbox1Trigger = SetupSingleHitbox(_hitbox1);
+        _hitbox2Trigger = SetupSingleHitbox(_hitbox2);
+        _hitbox3Trigger = SetupSingleHitbox(_hitbox3);
+    }
+
+    private HitboxDamageTrigger SetupSingleHitbox(Collider2D col)
+    {
+        if (col == null) return null;
+
+        col.isTrigger = true;
+        col.enabled = false;
+
+        HitboxDamageTrigger trigger = col.GetComponent<HitboxDamageTrigger>();
+        if (trigger == null)
+        {
+            trigger = col.gameObject.AddComponent<HitboxDamageTrigger>();
+        }
+        trigger.SetOwner(gameObject);
+        return trigger;
     }
 
     private void ResolveGameInput()
@@ -127,10 +211,13 @@ public class PlayerController : MonoBehaviour
             _gameInput.OnDashTriggered -= OnDash;
             _gameInput.OnAttackTriggered -= OnAttack;
         }
+        DisableAllHitboxes();
     }
 
     private void Update()
     {
+        if (_isDead) return;
+
         // Reset kombo kembali ke tebasan pertama jika pemain tidak menekan tombol lagi dalam kurun waktu jeda
         if (!_isAttacking && _comboIndex > 0 && Time.time - _lastAttackFinishTime > _comboResetTime)
         {
@@ -143,12 +230,14 @@ public class PlayerController : MonoBehaviour
 
     private void FixedUpdate()
     {
+        if (_isDead || _isTakingDamage) return;
+
         HandleHorizontalMovement();
     }
 
     private void OnAttack()
     {
-        if (!_canAttack || _isDashing) return;
+        if (_isDead || _isTakingDamage || !_canAttack || _isDashing) return;
 
         int maxCombo = _animationController != null ? _animationController.SlashComboCount : 3;
 
@@ -188,7 +277,13 @@ public class PlayerController : MonoBehaviour
             _animationController.PlaySlash(_comboIndex, forceRestart: true);
         }
 
+        // Aktifkan hitbox yang sesuai dengan nomor combo saat ini
+        EnableHitboxForCombo(_comboIndex);
+
         yield return new WaitForSeconds(_attackDuration);
+
+        // Matikan hitbox setelah tebasan selesai
+        DisableAllHitboxes();
 
         _lastAttackFinishTime = Time.time;
         _isAttacking = false;
@@ -219,9 +314,88 @@ public class PlayerController : MonoBehaviour
         }
     }
 
+    private void EnableHitboxForCombo(int comboIndex)
+    {
+        DisableAllHitboxes();
+
+        switch (comboIndex)
+        {
+            case 0:
+                _hitbox1Trigger?.EnableHitbox(_slash1Damage, gameObject);
+                break;
+            case 1:
+                _hitbox2Trigger?.EnableHitbox(_slash2Damage, gameObject);
+                break;
+            case 2:
+                _hitbox3Trigger?.EnableHitbox(_slash3Damage, gameObject);
+                break;
+        }
+    }
+
+    private void DisableAllHitboxes()
+    {
+        if (_hitbox1Trigger != null) _hitbox1Trigger.DisableHitbox();
+        if (_hitbox2Trigger != null) _hitbox2Trigger.DisableHitbox();
+        if (_hitbox3Trigger != null) _hitbox3Trigger.DisableHitbox();
+
+        if (_hitbox1 != null) _hitbox1.enabled = false;
+        if (_hitbox2 != null) _hitbox2.enabled = false;
+        if (_hitbox3 != null) _hitbox3.enabled = false;
+    }
+
+    public void TakeDamage(int damage)
+    {
+        if (_isDead) return;
+
+        _currentHealth -= damage;
+        if (_currentHealth <= 0)
+        {
+            _currentHealth = 0;
+            _isDead = true;
+            Die();
+            return;
+        }
+
+        // Hentikan serangan saat terkena hit
+        if (_attackCoroutine != null)
+        {
+            StopCoroutine(_attackCoroutine);
+        }
+        DisableAllHitboxes();
+        _isAttacking = false;
+        _comboQueued = false;
+
+        if (_takeDamageCoroutine != null)
+        {
+            StopCoroutine(_takeDamageCoroutine);
+        }
+        _takeDamageCoroutine = StartCoroutine(TakeDamageRoutine());
+    }
+
+    private IEnumerator TakeDamageRoutine()
+    {
+        _isTakingDamage = true;
+        _rb.velocity = new Vector2(0f, _rb.velocity.y);
+
+        _animationController?.PlayTakeDamage();
+
+        yield return new WaitForSeconds(_takeDamageDuration);
+
+        _isTakingDamage = false;
+    }
+
+    private void Die()
+    {
+        DisableAllHitboxes();
+        _rb.velocity = Vector2.zero;
+
+        // Player mati
+        _animationController?.PlayTakeDamage();
+    }
+
     private void OnDash()
     {
-        if (!_canDash || _isDashing) return;
+        if (_isDead || _isTakingDamage || !_canDash || _isDashing) return;
 
         // Jika sedang menyerang, batalkan attack agar dash diprioritaskan
         if (_isAttacking)
@@ -230,6 +404,7 @@ public class PlayerController : MonoBehaviour
             {
                 StopCoroutine(_attackCoroutine);
             }
+            DisableAllHitboxes();
             _isAttacking = false;
             _comboQueued = false;
             _comboIndex = 0;
@@ -267,10 +442,10 @@ public class PlayerController : MonoBehaviour
 
     private void HandleHorizontalMovement()
     {
-        if (_isDashing) return;
+        if (_isDashing || _isAttacking) return;
 
         float inputX = _gameInput != null ? _gameInput.MovementX : 0f;
-        _rb.velocity = new Vector2(inputX * _moveSpeed, _rb.velocity.y);
+        _rb.velocity = new Vector2(inputX * _moveSpeed, 0f);
     }
 
     private void HandleVisualFlip()
@@ -282,38 +457,66 @@ public class PlayerController : MonoBehaviour
         // Bergerak ke kanan (tombol D) -> Hadap normal ke kanan
         if (inputX > 0.01f)
         {
-            _facingDirection = 1f;
-            if (_useFlipX)
+            if (_facingDirection != 1f)
             {
-                _spriteRenderer.flipX = false;
-            }
-            else
-            {
-                Vector3 scale = transform.localScale;
-                scale.x = Mathf.Abs(scale.x);
-                transform.localScale = scale;
+                _facingDirection = 1f;
+                if (_useFlipX)
+                {
+                    _spriteRenderer.flipX = false;
+                }
+                else
+                {
+                    Vector3 scale = transform.localScale;
+                    scale.x = Mathf.Abs(scale.x);
+                    transform.localScale = scale;
+                }
+                UpdateHitboxFacing(_facingDirection);
             }
         }
         // Bergerak ke kiri (tombol A) -> Mirror sprite agar menghadap ke kiri
         else if (inputX < -0.01f)
         {
-            _facingDirection = -1f;
-            if (_useFlipX)
+            if (_facingDirection != -1f)
             {
-                _spriteRenderer.flipX = true;
+                _facingDirection = -1f;
+                if (_useFlipX)
+                {
+                    _spriteRenderer.flipX = true;
+                }
+                else
+                {
+                    Vector3 scale = transform.localScale;
+                    scale.x = -Mathf.Abs(scale.x);
+                    transform.localScale = scale;
+                }
+                UpdateHitboxFacing(_facingDirection);
             }
-            else
-            {
-                Vector3 scale = transform.localScale;
-                scale.x = -Mathf.Abs(scale.x);
-                transform.localScale = scale;
-            }
+        }
+    }
+
+    private void UpdateHitboxFacing(float direction)
+    {
+        FlipSingleHitbox(_hitbox1, direction);
+        FlipSingleHitbox(_hitbox2, direction);
+        FlipSingleHitbox(_hitbox3, direction);
+    }
+
+    private void FlipSingleHitbox(Collider2D col, float direction)
+    {
+        if (col == null) return;
+
+        BoxCollider2D box = col as BoxCollider2D;
+        if (box != null)
+        {
+            Vector2 offset = box.offset;
+            offset.x = Mathf.Abs(offset.x) * direction;
+            box.offset = offset;
         }
     }
 
     private void HandleAnimation()
     {
-        if (_animationController == null || _gameInput == null) return;
+        if (_animationController == null || _gameInput == null || _isTakingDamage) return;
 
         // 1. Dash memiliki prioritas animasi tertinggi
         if (_isDashing)

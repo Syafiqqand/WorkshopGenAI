@@ -24,6 +24,16 @@ public class CameraController : MonoBehaviour
     [Tooltip("SpriteRenderer dari Gerbong 3.")]
     [SerializeField] private SpriteRenderer _gerbong3;
 
+    [Header("Gerbong Atas Boundaries (SpriteRenderer)")]
+    [Tooltip("SpriteRenderer dari Gerbong 1 Bagian Atas.")]
+    [SerializeField] private SpriteRenderer _gerbong1Atas;
+
+    [Tooltip("SpriteRenderer dari Gerbong 2 Bagian Atas.")]
+    [SerializeField] private SpriteRenderer _gerbong2Atas;
+
+    [Tooltip("SpriteRenderer dari Gerbong 3 Bagian Atas.")]
+    [SerializeField] private SpriteRenderer _gerbong3Atas;
+
     [Tooltip("Jika dicentang, batas dihitung dari tepi layar kamera sehingga kamera tidak akan melihat keluar dari area gerbong.")]
     [SerializeField] private bool _clampCameraViewport = true;
 
@@ -99,11 +109,69 @@ public class CameraController : MonoBehaviour
     }
 
     /// <summary>
-    /// Mendeteksi gerbong mana yang sedang ditempati atau paling dekat dengan player.
+    /// Mengambil SpriteRenderer gerbong atas berdasarkan index (0 = Gerbong 1, 1 = Gerbong 2, 2 = Gerbong 3).
+    /// Memiliki fallback otomatis ke TrainSpriteController jika field di CameraController belum di-assign.
+    /// </summary>
+    public SpriteRenderer GetGerbongAtasRenderer(int index)
+    {
+        switch (index)
+        {
+            case 0:
+                if (_gerbong1Atas != null) return _gerbong1Atas;
+                if (TrainSpriteController.Instance != null) return TrainSpriteController.Instance.GetGerbong1AtasRenderer();
+                break;
+            case 1:
+                if (_gerbong2Atas != null) return _gerbong2Atas;
+                if (TrainSpriteController.Instance != null) return TrainSpriteController.Instance.GetGerbong2AtasRenderer();
+                break;
+            case 2:
+                if (_gerbong3Atas != null) return _gerbong3Atas;
+                if (TrainSpriteController.Instance != null) return TrainSpriteController.Instance.GetGerbong3AtasRenderer();
+                break;
+        }
+        return null;
+    }
+
+    /// <summary>
+    /// Mengecek apakah player saat ini sedang berada di atap gerbong.
+    /// </summary>
+    public bool IsPlayerOnRoof()
+    {
+        if (TrainSpriteController.Instance != null)
+        {
+            return TrainSpriteController.Instance.IsOnRoof;
+        }
+
+        if (TriggerDoor.Instance != null)
+        {
+            return TriggerDoor.Instance.IsPlayerOnRoof;
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Mendeteksi gerbong mana yang sedang ditempati atau paling dekat dengan player (mendukung gerbong bawah dan gerbong atas).
     /// </summary>
     public SpriteRenderer GetCurrentActiveGerbong()
     {
-        SpriteRenderer[] gerbongs = { _gerbong1, _gerbong2, _gerbong3 };
+        bool onRoof = IsPlayerOnRoof();
+
+        SpriteRenderer[] gerbongs;
+        if (onRoof)
+        {
+            gerbongs = new SpriteRenderer[]
+            {
+                GetGerbongAtasRenderer(0),
+                GetGerbongAtasRenderer(1),
+                GetGerbongAtasRenderer(2)
+            };
+        }
+        else
+        {
+            gerbongs = new SpriteRenderer[] { _gerbong1, _gerbong2, _gerbong3 };
+        }
+
         SpriteRenderer closestGerbong = null;
         float closestDistance = float.MaxValue;
 
@@ -112,7 +180,10 @@ public class CameraController : MonoBehaviour
         for (int i = 0; i < gerbongs.Length; i++)
         {
             SpriteRenderer g = gerbongs[i];
-            if (g == null || g.sprite == null || !g.gameObject.activeInHierarchy) continue;
+            if (g == null || g.sprite == null) continue;
+
+            // Jika sedang di bawah, pastikan objek aktif di hierarchy
+            if (!onRoof && !g.gameObject.activeInHierarchy) continue;
 
             Bounds b = g.bounds;
 
@@ -128,6 +199,25 @@ public class CameraController : MonoBehaviour
             {
                 closestDistance = dist;
                 closestGerbong = g;
+            }
+        }
+
+        // Jika player di atap tapi belum menemukan gerbong atas yang cocok, coba fallback ke gerbong bawah
+        if (closestGerbong == null)
+        {
+            SpriteRenderer[] lowerGerbongs = { _gerbong1, _gerbong2, _gerbong3 };
+            for (int i = 0; i < lowerGerbongs.Length; i++)
+            {
+                SpriteRenderer g = lowerGerbongs[i];
+                if (g != null && g.sprite != null)
+                {
+                    float dist = Mathf.Abs(playerPos.x - g.bounds.center.x);
+                    if (dist < closestDistance)
+                    {
+                        closestDistance = dist;
+                        closestGerbong = g;
+                    }
+                }
             }
         }
 
@@ -252,7 +342,11 @@ public class CameraController : MonoBehaviour
 
     private void OnDrawGizmosSelected()
     {
-        SpriteRenderer[] gerbongs = { _gerbong1, _gerbong2, _gerbong3 };
+        bool onRoof = IsPlayerOnRoof();
+        SpriteRenderer[] gerbongs = onRoof
+            ? new SpriteRenderer[] { GetGerbongAtasRenderer(0), GetGerbongAtasRenderer(1), GetGerbongAtasRenderer(2) }
+            : new SpriteRenderer[] { _gerbong1, _gerbong2, _gerbong3 };
+
         SpriteRenderer active = GetCurrentActiveGerbong();
 
         for (int i = 0; i < gerbongs.Length; i++)

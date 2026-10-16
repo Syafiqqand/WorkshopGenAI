@@ -4,7 +4,7 @@ public class TrainSpriteController : MonoBehaviour
 {
     public static TrainSpriteController Instance { get; private set; }
 
-    [Header("Gerbong SpriteRenderers")]
+    [Header("Gerbong Bawah SpriteRenderers")]
     [Tooltip("SpriteRenderer untuk Gerbong 1 di scene.")]
     [SerializeField] private SpriteRenderer _gerbong1Renderer;
 
@@ -24,6 +24,22 @@ public class TrainSpriteController : MonoBehaviour
     [Tooltip("Sprite Gerbong 3 saat kondisi penumpang tertidur kena sihir iblis.")]
     [SerializeField] private Sprite _spriteGerbong3Tidur;
 
+    [Header("Gerbong Bagian Atas (Roof) GameObjects")]
+    [Tooltip("GameObject SpriteRenderer untuk Gerbong 1 bagian atas di scene.")]
+    [SerializeField] private GameObject _gerbong1AtasObject;
+
+    [Tooltip("GameObject SpriteRenderer untuk Gerbong 2 bagian atas di scene.")]
+    [SerializeField] private GameObject _gerbong2AtasObject;
+
+    [Tooltip("GameObject SpriteRenderer untuk Gerbong 3 bagian atas di scene.")]
+    [SerializeField] private GameObject _gerbong3AtasObject;
+
+    public bool IsOnRoof { get; private set; } = false;
+
+    public SpriteRenderer GetGerbong1AtasRenderer() => _gerbong1AtasObject != null ? _gerbong1AtasObject.GetComponent<SpriteRenderer>() : null;
+    public SpriteRenderer GetGerbong2AtasRenderer() => _gerbong2AtasObject != null ? _gerbong2AtasObject.GetComponent<SpriteRenderer>() : null;
+    public SpriteRenderer GetGerbong3AtasRenderer() => _gerbong3AtasObject != null ? _gerbong3AtasObject.GetComponent<SpriteRenderer>() : null;
+
     private void Awake()
     {
         if (Instance == null)
@@ -37,11 +53,44 @@ public class TrainSpriteController : MonoBehaviour
         }
     }
 
+    private void Start()
+    {
+        // Pastikan GameObject gerbong atas selalu nonaktif di awal permainan
+        SetRoofObjectsActive(false);
+    }
+
     /// <summary>
-    /// Mengubah sprite gerbong 1, 2, dan 3 menjadi sprite dengan kondisi penumpang tertidur kena sihir iblis.
+    /// Mengaktifkan atau menonaktifkan GameObject gerbong bagian atas.
+    /// </summary>
+    public void SetRoofObjectsActive(bool active)
+    {
+        if (_gerbong1AtasObject != null) _gerbong1AtasObject.SetActive(active);
+        if (_gerbong2AtasObject != null) _gerbong2AtasObject.SetActive(active);
+        if (_gerbong3AtasObject != null) _gerbong3AtasObject.SetActive(active);
+    }
+
+    /// <summary>
+    /// Mengaktifkan atau menonaktifkan GameObject gerbong bawah.
+    /// </summary>
+    public void SetLowerTrainActive(bool active)
+    {
+        if (_gerbong1Renderer != null) _gerbong1Renderer.gameObject.SetActive(active);
+        if (_gerbong2Renderer != null) _gerbong2Renderer.gameObject.SetActive(active);
+        if (_gerbong3Renderer != null) _gerbong3Renderer.gameObject.SetActive(active);
+    }
+
+    /// <summary>
+    /// Mengubah sprite gerbong 1, 2, dan 3 menjadi sprite dengan kondisi penumpang tertidur kena sihir iblis,
+    /// serta mengaktifkan gerbong bawah dan menonaktifkan gerbong atas jika sebelumnya di atap.
     /// </summary>
     public void ApplySleepingSprites()
     {
+        IsOnRoof = false;
+
+        // Nonaktifkan gerbong atas dan aktifkan gerbong bawah
+        SetRoofObjectsActive(false);
+        SetLowerTrainActive(true);
+
         if (_gerbong1Renderer != null && _spriteGerbong1Tidur != null)
         {
             _gerbong1Renderer.sprite = _spriteGerbong1Tidur;
@@ -56,5 +105,17 @@ public class TrainSpriteController : MonoBehaviour
         {
             _gerbong3Renderer.sprite = _spriteGerbong3Tidur;
         }
+    }
+
+    /// <summary>
+    /// Beralih ke tampilan gerbong atas: menonaktifkan gerbong bawah dan mengaktifkan GameObject gerbong atas.
+    /// </summary>
+    public void ApplyRoofSprites()
+    {
+        IsOnRoof = true;
+
+        // Nonaktifkan gerbong bawah dan aktifkan gerbong atas
+        SetLowerTrainActive(false);
+        SetRoofObjectsActive(true);
     }
 }

@@ -16,6 +16,9 @@ public class PlayerAnimationController : MonoBehaviour
     [Tooltip("Daftar nama state animasi slash/attack combo di Animator Controller secara berurutan.")]
     [SerializeField] private string[] _slashComboStates = new string[] { "Slash", "Slash 2", "Slash 3" };
 
+    [Tooltip("Nama state animasi saat player terkena serangan musuh.")]
+    [SerializeField] private string _takeDamageStateName = "TakeDamage";
+
     private Animator _animator;
     private string _currentAnimationState;
 
@@ -94,5 +97,13 @@ public class PlayerAnimationController : MonoBehaviour
             int index = Mathf.Clamp(comboIndex, 0, _slashComboStates.Length - 1);
             PlayAnimation(_slashComboStates[index], forceRestart);
         }
+    }
+
+    /// <summary>
+    /// Memainkan animasi TakeDamage saat terkena serangan.
+    /// </summary>
+    public void PlayTakeDamage()
+    {
+        PlayAnimation(_takeDamageStateName, true);
     }
 }

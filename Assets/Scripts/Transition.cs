@@ -15,10 +15,17 @@ public class Transition : MonoBehaviour
     [Tooltip("Nama state animasi Fade Out di Animator Controller.")]
     [SerializeField] private string _fadeOutStateName = "Fade Out";
 
+    public static Transition Instance { get; private set; }
+
     private Coroutine _transitionCoroutine;
+    private bool _isTransitioning = false;
+
+    public bool IsTransitioning => _isTransitioning;
 
     private void Awake()
     {
+        Instance = this;
+
         if (_animator == null)
         {
             _animator = GetComponent<Animator>();
@@ -29,10 +36,17 @@ public class Transition : MonoBehaviour
         }
     }
 
-    private void Start()
+    private void OnDestroy()
     {
-        // Pastikan GameObject transisi selalu nonaktif di awal selain saat sedang digunakan
-        gameObject.SetActive(false);
+        if (Instance == this)
+        {
+            Instance = null;
+        }
+    }
+
+    private void OnDisable()
+    {
+        _isTransitioning = false;
     }
 
     /// <summary>
@@ -40,7 +54,11 @@ public class Transition : MonoBehaviour
     /// </summary>
     public void PlayFadeInOut(Action onBlackScreen = null, Action onComplete = null)
     {
+        // Jika transisi sedang berjalan, abaikan panggilan berulang (misal klik berulang dari player)
+        if (_isTransitioning) return;
+
         gameObject.SetActive(true);
+        _isTransitioning = true;
 
         if (_transitionCoroutine != null)
         {
@@ -60,6 +78,8 @@ public class Transition : MonoBehaviour
         // 2. Langsung lanjutkan dengan Fade Out dan tunggu persis sepanjang durasi asli animasinya
         yield return StartCoroutine(PlayStateAndWait(_fadeOutStateName));
 
+        _isTransitioning = false;
+
         // Transisi selesai: eksekusi aksi (misal aktifkan player & gameplay input)
         onComplete?.Invoke();
 
@@ -70,27 +90,36 @@ public class Transition : MonoBehaviour
     /// <summary>
     /// Memutar hanya animasi Fade In (layar menggelap / tertutup penuh) lalu mengeksekusi onComplete.
     /// </summary>
-    public void PlayFadeIn(Action onComplete = null)
+    public void PlayFadeIn(Action onComplete = null, bool deactivateOnComplete = false)
     {
+        // Jika transisi sedang berjalan, abaikan panggilan berulang
+        if (_isTransitioning) return;
+
         gameObject.SetActive(true);
+        _isTransitioning = true;
 
         if (_transitionCoroutine != null)
         {
             StopCoroutine(_transitionCoroutine);
         }
-        _transitionCoroutine = StartCoroutine(FadeInOnlyRoutine(onComplete));
+        _transitionCoroutine = StartCoroutine(FadeInOnlyRoutine(onComplete, deactivateOnComplete));
     }
 
-    private IEnumerator FadeInOnlyRoutine(Action onComplete)
+    private IEnumerator FadeInOnlyRoutine(Action onComplete, bool deactivateOnComplete)
     {
         // Putar Fade In dan tunggu sampai selesai
         yield return StartCoroutine(PlayStateAndWait(_fadeInStateName));
 
+        _isTransitioning = false;
+
         // Eksekusi aksi setelah layar gelap penuh
         onComplete?.Invoke();
 
-        // Pastikan GameObject transisi kembali nonaktif
-        gameObject.SetActive(false);
+        if (deactivateOnComplete)
+        {
+            // Pastikan GameObject transisi kembali nonaktif jika diminta
+            gameObject.SetActive(false);
+        }
     }
 
     /// <summary>
@@ -98,7 +127,11 @@ public class Transition : MonoBehaviour
     /// </summary>
     public void PlayFadeOut(Action onComplete = null)
     {
+        // Jika transisi sedang berjalan, abaikan panggilan berulang
+        if (_isTransitioning) return;
+
         gameObject.SetActive(true);
+        _isTransitioning = true;
 
         if (_transitionCoroutine != null)
         {
@@ -111,6 +144,8 @@ public class Transition : MonoBehaviour
     {
         // Putar Fade Out dan tunggu sampai selesai
         yield return StartCoroutine(PlayStateAndWait(_fadeOutStateName));
+
+        _isTransitioning = false;
 
         // Eksekusi aksi setelah layar kembali terang
         onComplete?.Invoke();

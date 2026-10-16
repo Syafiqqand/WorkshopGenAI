@@ -78,6 +78,7 @@ public class PrologManager : MonoBehaviour
     private int _currentLineIndex = 0;
     private int _clockLineIndex = 0;
     private bool _isTyping = false;
+    private bool _isTransitioning = false;
     private Coroutine _typingCoroutine;
 
     private void Start()
@@ -98,6 +99,8 @@ public class PrologManager : MonoBehaviour
     /// </summary>
     public void StartPrologue()
     {
+        _isTransitioning = false;
+
         // Pastikan player dan input gameplay tidak aktif selama prolog
         if (GameManager.Instance != null)
         {
@@ -124,6 +127,10 @@ public class PrologManager : MonoBehaviour
 
     private void HandleInput()
     {
+        // Jangan proses input jika sedang dalam masa transisi layar atau transisi sedang aktif
+        if (_isTransitioning) return;
+        if (Transition.Instance != null && Transition.Instance.IsTransitioning) return;
+
         // Tombol interaksi untuk next atau skip: Tombol Space atau Klik Kiri Mouse
         if (Input.GetKeyDown(KeyCode.Space) || Input.GetMouseButtonDown(0))
         {
@@ -154,7 +161,11 @@ public class PrologManager : MonoBehaviour
         // Jika seluruh dialog karakter sudah habis, lanjut ke alur dialog jam / transisi
         if (_dialogLines == null || _dialogLines.Length == 0 || _currentLineIndex >= _dialogLines.Length)
         {
-            OnInitialDialogueFinished();
+            if (!_isTransitioning)
+            {
+                _isTransitioning = true;
+                OnInitialDialogueFinished();
+            }
             return;
         }
 
@@ -198,6 +209,7 @@ public class PrologManager : MonoBehaviour
     /// </summary>
     public void SetupClockDialogueVisuals()
     {
+        _isTransitioning = true;
         _currentPhase = ProloguePhase.DialogJam;
         _clockLineIndex = 0;
 
@@ -219,6 +231,12 @@ public class PrologManager : MonoBehaviour
         {
             _dialogText.text = "";
         }
+
+        // Update jam langsung ke jam setengah 4 sore (15:30) saat layar hitam agar tidak terlihat player
+        if (TimeManager.Instance != null)
+        {
+            TimeManager.Instance.SetTime(15, 30);
+        }
     }
 
     /// <summary>
@@ -226,9 +244,11 @@ public class PrologManager : MonoBehaviour
     /// </summary>
     public void StartClockDialogue()
     {
+        _isTransitioning = false;
         _currentPhase = ProloguePhase.DialogJam;
+        _clockLineIndex = 0;
 
-        // Update jam langsung ke jam setengah 4 sore (15:30)
+        // Pastikan jam sudah 15:30 jika belum
         if (TimeManager.Instance != null)
         {
             TimeManager.Instance.SetTime(15, 30);
@@ -242,7 +262,11 @@ public class PrologManager : MonoBehaviour
         // Jika seluruh dialog jam sudah selesai, akhiri prolog sepenuhnya
         if (_clockDialogLines == null || _clockDialogLines.Length == 0 || _clockLineIndex >= _clockDialogLines.Length)
         {
-            EndPrologue();
+            if (!_isTransitioning)
+            {
+                _isTransitioning = true;
+                EndPrologue();
+            }
             return;
         }
 

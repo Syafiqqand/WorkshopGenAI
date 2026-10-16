@@ -5,7 +5,8 @@ public class TriggerInteract : MonoBehaviour
     public enum InteractType
     {
         Duduk,
-        Toilet
+        Toilet,
+        EnemyKloning1
     }
 
     [Header("Skenario Duduk")]
@@ -22,6 +23,13 @@ public class TriggerInteract : MonoBehaviour
     [Tooltip("Prefab ikon interaksi untuk toilet (misalnya prefab tombol 'E').")]
     [SerializeField] private GameObject _interactIconToiletPrefab;
 
+    [Header("Enemy Kloningan 1")]
+    [Tooltip("Collider2D trigger Enemy Kloning 1 (pastikan IsTrigger aktif).")]
+    [SerializeField] private Collider2D _triggerEnemyKloning1Collider;
+
+    [Tooltip("Prefab ikon interaksi untuk Enemy Kloning 1 (misalnya prefab tombol 'E'). Jika kosong, otomatis fallback ke ikon Duduk/Toilet.")]
+    [SerializeField] private GameObject _interactIconEnemyKloningPrefab;
+
     [Header("Settings")]
     [Tooltip("Jarak offset posisi ikon interaksi relatif terhadap posisi trigger.")]
     [SerializeField] private Vector3 _iconOffset = new Vector3(0f, 1.2f, 0f);
@@ -34,8 +42,10 @@ public class TriggerInteract : MonoBehaviour
     private GameObject _spawnedIconInstance;
     private InteractType? _activeInteractType = null;
     private bool _hasChosenScenario = false;
+    private bool _hasInteractedEnemyKloning1 = false;
 
     public bool HasChosenScenario => _hasChosenScenario;
+    public bool HasInteractedEnemyKloning1 => _hasInteractedEnemyKloning1;
 
     private void Awake()
     {
@@ -51,10 +61,11 @@ public class TriggerInteract : MonoBehaviour
 
         RegisterTrigger(_triggerDudukCollider, InteractType.Duduk);
         RegisterTrigger(_triggerToiletCollider, InteractType.Toilet);
+        RegisterTrigger(_triggerEnemyKloning1Collider, InteractType.EnemyKloning1);
     }
 
     /// <summary>
-    /// Menonaktifkan seluruh trigger interaksi (duduk dan toilet) agar tidak bisa dipicu lagi dalam 1 loop.
+    /// Menonaktifkan trigger skenario duduk dan toilet agar tidak bisa dipicu lagi dalam 1 loop.
     /// </summary>
     public void DisableAllTriggers()
     {
@@ -72,11 +83,13 @@ public class TriggerInteract : MonoBehaviour
     public void ResetTriggers()
     {
         _hasChosenScenario = false;
+        _hasInteractedEnemyKloning1 = false;
         _activeInteractType = null;
         DestroyIcon();
 
         if (_triggerDudukCollider != null) _triggerDudukCollider.enabled = true;
         if (_triggerToiletCollider != null) _triggerToiletCollider.enabled = true;
+        if (_triggerEnemyKloning1Collider != null) _triggerEnemyKloning1Collider.enabled = true;
     }
 
     private void RegisterTrigger(Collider2D col, InteractType type)
@@ -111,16 +124,76 @@ public class TriggerInteract : MonoBehaviour
 
     private void Update()
     {
+        bool onRoof = IsPlayerOnRoof();
+
+        // Pastikan collider trigger enemy kloning 1 dinonaktifkan saat berada di gerbong atas
+        if (_triggerEnemyKloning1Collider != null)
+        {
+            bool shouldTriggerBeEnabled = _hasChosenScenario && !_hasInteractedEnemyKloning1 && !onRoof;
+            if (_triggerEnemyKloning1Collider.enabled != shouldTriggerBeEnabled)
+            {
+                _triggerEnemyKloning1Collider.enabled = shouldTriggerBeEnabled;
+            }
+        }
+
+        // Jika sedang di atap dan icon EnemyKloning1 sedang aktif, segera bersihkan
+        if (onRoof && _activeInteractType == InteractType.EnemyKloning1)
+        {
+            _activeInteractType = null;
+            DestroyIcon();
+        }
+
         // Fallback input langsung jika player berada di dalam salah satu area trigger
-        if (!_hasChosenScenario && _activeInteractType.HasValue && Input.GetKeyDown(_interactKey))
+        if (_activeInteractType.HasValue && Input.GetKeyDown(_interactKey))
         {
             HandleInteract();
         }
     }
 
+    /// <summary>
+    /// Mengatur status trigger saat player berpindah antara atap dan dalam gerbong.
+    /// </summary>
+    public void SetRoofState(bool onRoof)
+    {
+        if (onRoof)
+        {
+            if (_activeInteractType == InteractType.EnemyKloning1)
+            {
+                _activeInteractType = null;
+                DestroyIcon();
+            }
+
+            if (_triggerEnemyKloning1Collider != null)
+            {
+                _triggerEnemyKloning1Collider.enabled = false;
+            }
+        }
+        else
+        {
+            if (_hasChosenScenario && !_hasInteractedEnemyKloning1 && _triggerEnemyKloning1Collider != null)
+            {
+                _triggerEnemyKloning1Collider.enabled = true;
+            }
+        }
+    }
+
+    private bool IsPlayerOnRoof()
+    {
+        return (TriggerDoor.Instance != null && TriggerDoor.Instance.IsPlayerOnRoof)
+            || (TrainSpriteController.Instance != null && TrainSpriteController.Instance.IsOnRoof);
+    }
+
     public void OnPlayerEnterTrigger(InteractType type, Collider2D col)
     {
-        if (_hasChosenScenario) return;
+        if (type == InteractType.Duduk || type == InteractType.Toilet)
+        {
+            if (_hasChosenScenario) return;
+        }
+        else if (type == InteractType.EnemyKloning1)
+        {
+            // Enemy kloning 1 hanya aktif setelah penumpang tidur, belum pernah diinteract, DAN TIDAK sedang di gerbong atas
+            if (!_hasChosenScenario || _hasInteractedEnemyKloning1 || IsPlayerOnRoof()) return;
+        }
 
         _activeInteractType = type;
         SpawnIcon(type, col);
@@ -137,23 +210,47 @@ public class TriggerInteract : MonoBehaviour
 
     private void HandleInteract()
     {
-        if (_hasChosenScenario || !_activeInteractType.HasValue) return;
+        if (!_activeInteractType.HasValue) return;
 
         InteractType currentType = _activeInteractType.Value;
 
-        // Kunci dan nonaktifkan kedua trigger sehingga hanya bisa memilih salah satu per loop
-        DisableAllTriggers();
-
-        // Panggil GameManager sesuai jenis skenario yang dipicu
-        if (GameManager.Instance != null)
+        if (currentType == InteractType.Duduk || currentType == InteractType.Toilet)
         {
-            if (currentType == InteractType.Duduk)
+            if (_hasChosenScenario) return;
+
+            // Kunci dan nonaktifkan kedua trigger duduk/toilet
+            DisableAllTriggers();
+
+            // Panggil GameManager sesuai jenis skenario yang dipicu
+            if (GameManager.Instance != null)
             {
-                GameManager.Instance.StartSittingScenario();
+                if (currentType == InteractType.Duduk)
+                {
+                    GameManager.Instance.StartSittingScenario();
+                }
+                else if (currentType == InteractType.Toilet)
+                {
+                    GameManager.Instance.StartToiletScenario();
+                }
             }
-            else if (currentType == InteractType.Toilet)
+        }
+        else if (currentType == InteractType.EnemyKloning1)
+        {
+            if (!_hasChosenScenario || _hasInteractedEnemyKloning1 || IsPlayerOnRoof()) return;
+
+            _hasInteractedEnemyKloning1 = true;
+            _activeInteractType = null;
+            DestroyIcon();
+
+            if (_triggerEnemyKloning1Collider != null)
             {
-                GameManager.Instance.StartToiletScenario();
+                _triggerEnemyKloning1Collider.enabled = false;
+            }
+
+            // Langsung munculkan dialog Enemy Kloningan 1 tanpa transisi
+            if (GameManager.Instance != null)
+            {
+                GameManager.Instance.StartEnemyKloningDialogue();
             }
         }
     }
@@ -162,14 +259,29 @@ public class TriggerInteract : MonoBehaviour
     {
         DestroyIcon();
 
-        GameObject prefab = (type == InteractType.Duduk) ? _interactIconDudukPrefab : _interactIconToiletPrefab;
+        GameObject prefab = null;
+        if (type == InteractType.Duduk)
+        {
+            prefab = _interactIconDudukPrefab;
+        }
+        else if (type == InteractType.Toilet)
+        {
+            prefab = _interactIconToiletPrefab;
+        }
+        else if (type == InteractType.EnemyKloning1)
+        {
+            prefab = _interactIconEnemyKloningPrefab != null
+                ? _interactIconEnemyKloningPrefab
+                : (_interactIconDudukPrefab != null ? _interactIconDudukPrefab : _interactIconToiletPrefab);
+        }
+
         if (prefab == null) return;
 
         Vector3 spawnPos = col != null
             ? col.bounds.center + _iconOffset
             : transform.position + _iconOffset;
 
-        _spawnedIconInstance = Instantiate(prefab, spawnPos, Quaternion.identity);
+        _spawnedIconInstance = Instantiate(prefab, spawnPos, prefab.transform.rotation);
     }
 
     private void DestroyIcon()

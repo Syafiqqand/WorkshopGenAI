@@ -10,7 +10,8 @@ public class Dialogue : MonoBehaviour
         Duduk,
         Toilet,
         SetelahDuduk,
-        SetelahToilet
+        SetelahToilet,
+        EnemyKloning1
     }
 
     public enum Speaker
@@ -57,6 +58,10 @@ public class Dialogue : MonoBehaviour
     [Tooltip("Image UI untuk karakter Kurotsuki (iblis).")]
     [SerializeField] private Image _kurotsukiImage;
 
+    [Header("Background Dialog")]
+    [Tooltip("GameObject background dialog yang dapat diaktifkan atau dinonaktifkan (misal nonaktif di Duduk/Toilet awal, dan aktif di Setelah Skenario).")]
+    [SerializeField] private GameObject _dialogBackground;
+
     [Tooltip("Opsional fallback: referensi teks khusus skenario duduk (jika sebelumnya sudah di-assign).")]
     [SerializeField] private TMP_Text _dudukDialogText;
 
@@ -79,6 +84,10 @@ public class Dialogue : MonoBehaviour
     [Tooltip("Daftar dialog setelah Skenario Toilet.")]
     [SerializeField] private DialogueLine[] _setelahToiletDialogLines;
 
+    [Header("Enemy Kloningan 1")]
+    [Tooltip("Daftar dialog untuk skenario Enemy Kloningan 1.")]
+    [SerializeField] private DialogueLine[] _enemyKloning1DialogLines;
+
     [Header("Typewriter Settings")]
     [Tooltip("Kecepatan animasi mengetik (detik per karakter). Makin kecil nilainya makin cepat.")]
     [Range(0.01f, 0.1f)]
@@ -94,6 +103,7 @@ public class Dialogue : MonoBehaviour
     private ScenarioType _currentScenario = ScenarioType.Duduk;
     private int _currentIndex = 0;
     private bool _isTyping = false;
+    private bool _isTransitioning = false;
     private Coroutine _typingCoroutine;
 
     private void OnEnable()
@@ -120,6 +130,8 @@ public class Dialogue : MonoBehaviour
     /// </summary>
     public void StartDialogue(ScenarioType scenario)
     {
+        _isTransitioning = false;
+
         if (GameManager.Instance != null)
         {
             GameManager.Instance.SetPlayerActive(false);
@@ -128,8 +140,29 @@ public class Dialogue : MonoBehaviour
         _currentScenario = scenario;
         _currentIndex = 0;
 
+        // Atur background dialog: nonaktif untuk skenario awal (Duduk/Toilet) dan Enemy Kloningan 1, aktif untuk setelah skenario
+        if (scenario == ScenarioType.Duduk || scenario == ScenarioType.Toilet || scenario == ScenarioType.EnemyKloning1)
+        {
+            SetDialogBackgroundActive(false);
+        }
+        else if (scenario == ScenarioType.SetelahDuduk || scenario == ScenarioType.SetelahToilet)
+        {
+            SetDialogBackgroundActive(true);
+        }
+
         ClearInactiveText();
         DisplayCurrentText();
+    }
+
+    /// <summary>
+    /// Mengaktifkan atau menonaktifkan GameObject background dialog.
+    /// </summary>
+    public void SetDialogBackgroundActive(bool active)
+    {
+        if (_dialogBackground != null)
+        {
+            _dialogBackground.SetActive(active);
+        }
     }
 
     // Overload untuk kompatibilitas
@@ -137,6 +170,10 @@ public class Dialogue : MonoBehaviour
 
     private void HandleInput()
     {
+        // Jangan proses input jika sedang dalam masa transisi layar atau dialog sedang beralih
+        if (_isTransitioning) return;
+        if (Transition.Instance != null && Transition.Instance.IsTransitioning) return;
+
         // Lanjut ke teks berikutnya atau lewati animasi mengetik dengan tombol Spasi atau Klik Kiri Mouse
         if (Input.GetKeyDown(KeyCode.Space) || Input.GetMouseButtonDown(0))
         {
@@ -177,6 +214,8 @@ public class Dialogue : MonoBehaviour
                 return _setelahDudukDialogLines;
             case ScenarioType.SetelahToilet:
                 return _setelahToiletDialogLines;
+            case ScenarioType.EnemyKloning1:
+                return _enemyKloning1DialogLines;
             default:
                 return _dudukDialogLines;
         }
@@ -204,7 +243,11 @@ public class Dialogue : MonoBehaviour
         // Jika seluruh teks dalam skenario sudah selesai, lanjut ke tahap berikutnya
         if (lines == null || lines.Length == 0 || _currentIndex >= lines.Length)
         {
-            EndCurrentScenario();
+            if (!_isTransitioning)
+            {
+                _isTransitioning = true;
+                EndCurrentScenario();
+            }
             return;
         }
 
@@ -302,6 +345,7 @@ public class Dialogue : MonoBehaviour
         }
 
         HideAllCharacterImages();
+        SetDialogBackgroundActive(false);
 
         if (GameManager.Instance != null)
         {
@@ -313,6 +357,10 @@ public class Dialogue : MonoBehaviour
             {
                 GameManager.Instance.OnToiletScenarioFinished();
             }
+            else if (_currentScenario == ScenarioType.EnemyKloning1)
+            {
+                GameManager.Instance.OnEnemyKloningDialogueFinished();
+            }
             else
             {
                 // SetelahDuduk atau SetelahToilet selesai -> kembali ke gameplay
@@ -323,6 +371,11 @@ public class Dialogue : MonoBehaviour
         {
             // Fallback jika tidak ada GameManager
             gameObject.SetActive(false);
+
+            if (EnemyManager.Instance != null && _currentScenario == ScenarioType.EnemyKloning1)
+            {
+                EnemyManager.Instance.SpawnEnemyKloning1();
+            }
 
             PlayerController player = FindObjectOfType<PlayerController>();
             if (player != null)

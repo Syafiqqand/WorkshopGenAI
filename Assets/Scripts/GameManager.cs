@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 
 public class GameManager : MonoBehaviour
@@ -19,6 +20,10 @@ public class GameManager : MonoBehaviour
     [Header("Player Reference")]
     [Tooltip("Referensi ke PlayerController. Jika kosong, akan otomatis dicari di scene.")]
     [SerializeField] private PlayerController _player;
+
+    private bool _isClockTransitionRunning = false;
+    private bool _isPrologueCompleteRunning = false;
+    private bool _isScenarioTransitionRunning = false;
 
     private void Awake()
     {
@@ -101,6 +106,9 @@ public class GameManager : MonoBehaviour
     /// </summary>
     public void StartClockDialogueTransition()
     {
+        if (_isClockTransitionRunning) return;
+        _isClockTransitionRunning = true;
+
         SetPlayerActive(false);
 
         if (_transition != null)
@@ -109,10 +117,11 @@ public class GameManager : MonoBehaviour
                 onBlackScreen: () =>
                 {
                     // Di tengah transisi (layar tertutup hitam):
-                    // 1. Aktifkan ikon jam
+                    // 1. Aktifkan ikon jam dan update waktu ke 15:30 saat layar hitam agar tidak terlihat player
                     if (TimeManager.Instance != null)
                     {
                         TimeManager.Instance.SetClockIconActive(true);
+                        TimeManager.Instance.SetTime(15, 30);
                     }
 
                     // 2. Siapkan visual Dialog Jam (sembunyikan gambar karakter, aktifkan panel image jam tangan & textbox)
@@ -124,7 +133,9 @@ public class GameManager : MonoBehaviour
                 },
                 onComplete: () =>
                 {
-                    // Setelah transisi selesai, mulai teks Dialog Jam dan update jam ke 15:30 (setengah 4 sore)
+                    _isClockTransitionRunning = false;
+
+                    // Setelah transisi selesai, mulai teks Dialog Jam
                     PrologManager pm = GetPrologManager();
                     if (pm != null)
                     {
@@ -135,9 +146,12 @@ public class GameManager : MonoBehaviour
         }
         else
         {
+            _isClockTransitionRunning = false;
+
             if (TimeManager.Instance != null)
             {
                 TimeManager.Instance.SetClockIconActive(true);
+                TimeManager.Instance.SetTime(15, 30);
             }
 
             PrologManager pm = GetPrologManager();
@@ -154,6 +168,9 @@ public class GameManager : MonoBehaviour
     /// </summary>
     public void CompletePrologue()
     {
+        if (_isPrologueCompleteRunning) return;
+        _isPrologueCompleteRunning = true;
+
         // Tetap pastikan player dan input nonaktif selama animasi transisi berjalan
         SetPlayerActive(false);
 
@@ -162,24 +179,22 @@ public class GameManager : MonoBehaviour
             _transition.PlayFadeInOut(
                 onBlackScreen: () =>
                 {
-                    // Saat layar sedang tertutup penuh hitam, sembunyikan UI prolog
+                    // Saat layar sedang tertutup penuh hitam (di tengah transisi), sembunyikan UI prolog
                     if (_prologueObject != null)
                     {
                         _prologueObject.SetActive(false);
                     }
 
+                    // Update jam ke 10 malam (22:00 / 10:00 PM) saat layar hitam agar tidak terlihat oleh player
                     if (TimeManager.Instance != null)
                     {
                         TimeManager.Instance.SetClockIconActive(true);
+                        TimeManager.Instance.SetTimeTo10PM();
                     }
                 },
                 onComplete: () =>
                 {
-                    // Update jam menjadi jam 10 malam (10:00 PM) setelah transisi prolog selesai
-                    if (TimeManager.Instance != null)
-                    {
-                        TimeManager.Instance.SetTimeTo10PM();
-                    }
+                    _isPrologueCompleteRunning = false;
 
                     // Saat Fade Out selesai seluruhnya, mulai gameplay dan aktifkan player
                     StartGameplayFlow();
@@ -188,6 +203,8 @@ public class GameManager : MonoBehaviour
         }
         else
         {
+            _isPrologueCompleteRunning = false;
+
             if (_prologueObject != null)
             {
                 _prologueObject.SetActive(false);
@@ -228,68 +245,35 @@ public class GameManager : MonoBehaviour
     }
 
     /// <summary>
-    /// Dipanggil saat dialog Skenario Duduk selesai: memutar transisi, mengubah sprite gerbong menjadi tidur,
-    /// meloncatkan waktu ke 23:50 (karena player ikut ketiduran), lalu membuka dialog Setelah Skenario Duduk.
+    /// Dipanggil saat dialog Skenario Duduk selesai: memutar transisi Fade In, jeda 2 detik saat layar hitam
+    /// (ubah sprite gerbong & loncat jam ke 23:50), lalu membuka dialog Setelah Skenario Duduk dengan background dialog aktif.
     /// </summary>
     public void OnSittingScenarioFinished()
     {
-        SetPlayerActive(false);
+        if (_isScenarioTransitionRunning) return;
+        _isScenarioTransitionRunning = true;
 
-        // Sembunyikan panel dialog sebelum memutar transisi
-        if (_dialoguePanel != null)
-        {
-            _dialoguePanel.SetActive(false);
-        }
-
-        if (_transition != null)
-        {
-            _transition.PlayFadeInOut(
-                onBlackScreen: () =>
-                {
-                    // Ubah sprite kereta menjadi sprite penumpang tidur
-                    if (TrainSpriteController.Instance != null)
-                    {
-                        TrainSpriteController.Instance.ApplySleepingSprites();
-                    }
-
-                    // Waktu loncat ke 23:50
-                    if (TimeManager.Instance != null)
-                    {
-                        TimeManager.Instance.SetTime(23, 50);
-                    }
-                },
-                onComplete: () =>
-                {
-                    // Lanjut ke dialog Setelah Skenario Duduk
-                    OpenDialoguePanel(Dialogue.ScenarioType.SetelahDuduk);
-                }
-            );
-        }
-        else
-        {
-            if (TrainSpriteController.Instance != null)
-            {
-                TrainSpriteController.Instance.ApplySleepingSprites();
-            }
-
-            if (TimeManager.Instance != null)
-            {
-                TimeManager.Instance.SetTime(23, 50);
-            }
-
-            OpenDialoguePanel(Dialogue.ScenarioType.SetelahDuduk);
-        }
+        StartCoroutine(ScenarioTransitionRoutine(Dialogue.ScenarioType.SetelahDuduk, 23, 50));
     }
 
     /// <summary>
-    /// Dipanggil saat dialog Skenario Toilet selesai: memutar transisi, mengubah sprite gerbong menjadi tidur,
-    /// meloncatkan waktu ke 22:45 (karena player sembunyi sampai sihir iblis selesai), lalu membuka dialog Setelah Skenario Toilet.
+    /// Dipanggil saat dialog Skenario Toilet selesai: memutar transisi Fade In, jeda 2 detik saat layar hitam
+    /// (ubah sprite gerbong & loncat jam ke 22:45), lalu membuka dialog Setelah Skenario Toilet dengan background dialog aktif.
     /// </summary>
     public void OnToiletScenarioFinished()
     {
+        if (_isScenarioTransitionRunning) return;
+        _isScenarioTransitionRunning = true;
+
+        StartCoroutine(ScenarioTransitionRoutine(Dialogue.ScenarioType.SetelahToilet, 22, 45));
+    }
+
+    private IEnumerator ScenarioTransitionRoutine(Dialogue.ScenarioType afterScenario, int targetHour, int targetMinute)
+    {
+        // Pastikan player dan seluruh input gameplay tetap nonaktif
         SetPlayerActive(false);
 
-        // Sembunyikan panel dialog sebelum memutar transisi
+        // Sembunyikan panel dialog skenario pertama sebelum memutar transisi
         if (_dialoguePanel != null)
         {
             _dialoguePanel.SetActive(false);
@@ -297,27 +281,50 @@ public class GameManager : MonoBehaviour
 
         if (_transition != null)
         {
-            _transition.PlayFadeInOut(
-                onBlackScreen: () =>
-                {
-                    // Ubah sprite kereta menjadi sprite penumpang tidur
-                    if (TrainSpriteController.Instance != null)
-                    {
-                        TrainSpriteController.Instance.ApplySleepingSprites();
-                    }
+            bool fadeInCompleted = false;
+            // Putar Fade In dan tahan layar tetap hitam
+            _transition.PlayFadeIn(onComplete: () => { fadeInCompleted = true; }, deactivateOnComplete: false);
 
-                    // Waktu loncat ke 22:45
-                    if (TimeManager.Instance != null)
-                    {
-                        TimeManager.Instance.SetTime(22, 45);
-                    }
-                },
-                onComplete: () =>
-                {
-                    // Lanjut ke dialog Setelah Skenario Toilet
-                    OpenDialoguePanel(Dialogue.ScenarioType.SetelahToilet);
-                }
-            );
+            while (!fadeInCompleted)
+            {
+                yield return null;
+            }
+
+            // Saat layar tertutup hitam penuh (tengah transisi):
+            // 1. Ubah sprite kereta menjadi sprite penumpang tertidur
+            if (TrainSpriteController.Instance != null)
+            {
+                TrainSpriteController.Instance.ApplySleepingSprites();
+            }
+
+            // Buka akses trigger gerbong atas setelah penumpang tidur
+            if (TriggerDoor.Instance != null)
+            {
+                TriggerDoor.Instance.UnlockRoofAccess();
+            }
+
+            // Aktifkan Aura Iblis saat penumpang sudah tidur semua
+            if (EnemyManager.Instance != null)
+            {
+                EnemyManager.Instance.ActivateAuraIblis();
+            }
+
+            // 2. Ganti waktu saat layar hitam agar loncatan waktu tidak terlihat sama sekali oleh player
+            if (TimeManager.Instance != null)
+            {
+                TimeManager.Instance.SetTime(targetHour, targetMinute);
+            }
+
+            // 3. Jeda 2 detik saat layar hitam sesuai permintaan
+            yield return new WaitForSeconds(2f);
+
+            // Buka dialog Setelah Skenario (otomatis mengaktifkan background dialog)
+            OpenDialoguePanel(afterScenario);
+
+            // Nonaktifkan GameObject transisi agar panel dialog dan background-nya terlihat
+            _transition.gameObject.SetActive(false);
+
+            _isScenarioTransitionRunning = false;
         }
         else
         {
@@ -326,12 +333,26 @@ public class GameManager : MonoBehaviour
                 TrainSpriteController.Instance.ApplySleepingSprites();
             }
 
-            if (TimeManager.Instance != null)
+            if (TriggerDoor.Instance != null)
             {
-                TimeManager.Instance.SetTime(22, 45);
+                TriggerDoor.Instance.UnlockRoofAccess();
             }
 
-            OpenDialoguePanel(Dialogue.ScenarioType.SetelahToilet);
+            if (EnemyManager.Instance != null)
+            {
+                EnemyManager.Instance.ActivateAuraIblis();
+            }
+
+            if (TimeManager.Instance != null)
+            {
+                TimeManager.Instance.SetTime(targetHour, targetMinute);
+            }
+
+            yield return new WaitForSeconds(2f);
+
+            OpenDialoguePanel(afterScenario);
+
+            _isScenarioTransitionRunning = false;
         }
     }
 
@@ -340,7 +361,7 @@ public class GameManager : MonoBehaviour
         // Nonaktifkan pergerakan player dan input saat skenario berlangsung
         SetPlayerActive(false);
 
-        // Langsung tampilkan dialog skenario (Duduk atau Toilet) saat player menekan E
+        // Langsung tampilkan dialog skenario (Duduk atau Toilet) saat player menekan E (tanpa background dialog)
         OpenDialoguePanel(scenarioType);
     }
 
@@ -364,16 +385,62 @@ public class GameManager : MonoBehaviour
     }
 
     /// <summary>
-    /// Mengakhiri skenario dialog: tutup panel dan kembalikan ke gameplay biasa.
+    /// Mengakhiri skenario dialog: tutup panel, putar transisi Fade Out untuk kembali ke gameplay, lalu aktifkan player.
     /// </summary>
     public void EndDialogueScenario()
+    {
+        if (_isScenarioTransitionRunning) return;
+        _isScenarioTransitionRunning = true;
+
+        if (_dialoguePanel != null)
+        {
+            _dialoguePanel.SetActive(false);
+        }
+
+        // Tetap pastikan player & input nonaktif selama animasi transisi Fade Out berjalan
+        SetPlayerActive(false);
+
+        if (_transition != null)
+        {
+            _transition.PlayFadeOut(onComplete: () =>
+            {
+                _isScenarioTransitionRunning = false;
+                // Setelah fade out selesai seluruhnya, aktifkan kembali player dan seluruh input pergerakannya
+                SetPlayerActive(true);
+            });
+        }
+        else
+        {
+            _isScenarioTransitionRunning = false;
+            SetPlayerActive(true);
+        }
+    }
+
+    /// <summary>
+    /// Memulai dialog Enemy Kloningan 1 tanpa transisi.
+    /// </summary>
+    public void StartEnemyKloningDialogue()
+    {
+        SetPlayerActive(false);
+        OpenDialoguePanel(Dialogue.ScenarioType.EnemyKloning1);
+    }
+
+    /// <summary>
+    /// Dipanggil saat dialog Enemy Kloningan 1 selesai: menutup panel dialog tanpa transisi,
+    /// memanggil spawn prefab Enemy Kloningan di titik spawn yang ditentukan, lalu mengembalikan kontrol player.
+    /// </summary>
+    public void OnEnemyKloningDialogueFinished()
     {
         if (_dialoguePanel != null)
         {
             _dialoguePanel.SetActive(false);
         }
 
-        // Aktifkan kembali player dan seluruh input pergerakannya
+        if (EnemyManager.Instance != null)
+        {
+            EnemyManager.Instance.SpawnEnemyKloning1();
+        }
+
         SetPlayerActive(true);
     }
 
