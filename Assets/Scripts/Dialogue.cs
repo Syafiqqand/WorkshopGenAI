@@ -11,7 +11,11 @@ public class Dialogue : MonoBehaviour
         Toilet,
         SetelahDuduk,
         SetelahToilet,
-        EnemyKloning1
+        EnemyKloning1,
+        EnemyKloning2,
+        EnemyKloningMati,
+        EnemyRealDialogue,
+        EnemyRealBattle
     }
 
     public enum Speaker
@@ -88,6 +92,29 @@ public class Dialogue : MonoBehaviour
     [Tooltip("Daftar dialog untuk skenario Enemy Kloningan 1.")]
     [SerializeField] private DialogueLine[] _enemyKloning1DialogLines;
 
+    [Header("Enemy Kloningan 2")]
+    [Tooltip("Daftar dialog untuk skenario Enemy Kloningan 2.")]
+    [SerializeField] private DialogueLine[] _enemyKloning2DialogLines;
+
+    [Header("Dialog Enemy Kloning Mati")]
+    [Tooltip("Daftar dialog saat enemy kloning mati / berhasil dikalahkan.")]
+    [SerializeField] private DialogueLine[] _enemyKloningMatiDialogLines;
+
+    [Header("Dialog Menuju Enemy Real (Trigger 1)")]
+    [Tooltip("Daftar dialog player saat menyentuh trigger pertama kemunculan Enemy Real (tanpa background).")]
+    [SerializeField] private DialogueLine[] _enemyRealDialogLines = new DialogueLine[]
+    {
+        new DialogueLine { Speaker = Speaker.YumoPanik, Text = "Hawa ini berbeda dari sebelumnya... Ini pasti sosok aslinya!" }
+    };
+
+    [Header("Dialog Enemy Real Muncul (Sebelum Final Battle)")]
+    [Tooltip("Daftar dialog saat Enemy Real muncul dan melakukan serangan kejutan, sebelum final battle dimulai (tanpa background).")]
+    [SerializeField] private DialogueLine[] _enemyRealBattleDialogLines = new DialogueLine[]
+    {
+        new DialogueLine { Speaker = Speaker.Kurotsuki, Text = "Kukuku... kamu berhasil menghabisi tiruanku. Tapi hadapi aku yang sebenarnya!" },
+        new DialogueLine { Speaker = Speaker.YumoMarah, Text = "Akhirnya kamu menampakkan diri, Kurotsuki! Kita selesaikan ini sekarang!" }
+    };
+
     [Header("Typewriter Settings")]
     [Tooltip("Kecepatan animasi mengetik (detik per karakter). Makin kecil nilainya makin cepat.")]
     [Range(0.01f, 0.1f)]
@@ -105,6 +132,11 @@ public class Dialogue : MonoBehaviour
     private bool _isTyping = false;
     private bool _isTransitioning = false;
     private Coroutine _typingCoroutine;
+
+    private void Awake()
+    {
+        SetDialogBackgroundActive(false);
+    }
 
     private void OnEnable()
     {
@@ -140,8 +172,8 @@ public class Dialogue : MonoBehaviour
         _currentScenario = scenario;
         _currentIndex = 0;
 
-        // Atur background dialog: nonaktif untuk skenario awal (Duduk/Toilet) dan Enemy Kloningan 1, aktif untuk setelah skenario
-        if (scenario == ScenarioType.Duduk || scenario == ScenarioType.Toilet || scenario == ScenarioType.EnemyKloning1)
+        // Atur background dialog: nonaktif untuk skenario awal (Duduk/Toilet), Enemy Kloningan (1, 2, Mati), dan Enemy Real (Dialog 1 & Battle), aktif untuk setelah skenario
+        if (scenario == ScenarioType.Duduk || scenario == ScenarioType.Toilet || scenario == ScenarioType.EnemyKloning1 || scenario == ScenarioType.EnemyKloning2 || scenario == ScenarioType.EnemyKloningMati || scenario == ScenarioType.EnemyRealDialogue || scenario == ScenarioType.EnemyRealBattle)
         {
             SetDialogBackgroundActive(false);
         }
@@ -216,6 +248,18 @@ public class Dialogue : MonoBehaviour
                 return _setelahToiletDialogLines;
             case ScenarioType.EnemyKloning1:
                 return _enemyKloning1DialogLines;
+            case ScenarioType.EnemyKloning2:
+                if (_enemyKloning2DialogLines != null && _enemyKloning2DialogLines.Length > 0)
+                {
+                    return _enemyKloning2DialogLines;
+                }
+                return _enemyKloning1DialogLines;
+            case ScenarioType.EnemyKloningMati:
+                return _enemyKloningMatiDialogLines;
+            case ScenarioType.EnemyRealDialogue:
+                return _enemyRealDialogLines;
+            case ScenarioType.EnemyRealBattle:
+                return _enemyRealBattleDialogLines;
             default:
                 return _dudukDialogLines;
         }
@@ -361,6 +405,22 @@ public class Dialogue : MonoBehaviour
             {
                 GameManager.Instance.OnEnemyKloningDialogueFinished();
             }
+            else if (_currentScenario == ScenarioType.EnemyKloning2)
+            {
+                GameManager.Instance.OnEnemyKloning2DialogueFinished();
+            }
+            else if (_currentScenario == ScenarioType.EnemyKloningMati)
+            {
+                GameManager.Instance.OnEnemyKloningMatiDialogueFinished();
+            }
+            else if (_currentScenario == ScenarioType.EnemyRealDialogue)
+            {
+                GameManager.Instance.OnEnemyRealDialogueFinished();
+            }
+            else if (_currentScenario == ScenarioType.EnemyRealBattle)
+            {
+                GameManager.Instance.OnEnemyRealBattleDialogueFinished();
+            }
             else
             {
                 // SetelahDuduk atau SetelahToilet selesai -> kembali ke gameplay
@@ -376,6 +436,25 @@ public class Dialogue : MonoBehaviour
             {
                 EnemyManager.Instance.SpawnEnemyKloning1();
             }
+            else if (EnemyManager.Instance != null && _currentScenario == ScenarioType.EnemyKloning2)
+            {
+                EnemyManager.Instance.ActivateEnemyKloning2AI();
+            }
+            else if (EnemyManager.Instance != null && _currentScenario == ScenarioType.EnemyRealBattle)
+            {
+                EnemyManager.Instance.ActivateEnemyRealAI();
+            }
+            else if (_currentScenario == ScenarioType.EnemyKloningMati)
+            {
+                EnemyController[] enemies = FindObjectsOfType<EnemyController>();
+                for (int i = 0; i < enemies.Length; i++)
+                {
+                    if (enemies[i] != null && enemies[i].IsDead)
+                    {
+                        enemies[i].NotifyDeathDialogueFinished();
+                    }
+                }
+            }
 
             PlayerController player = FindObjectOfType<PlayerController>();
             if (player != null)
@@ -388,5 +467,18 @@ public class Dialogue : MonoBehaviour
                 GameInput.Instance.SetInputActive(true);
             }
         }
+    }
+
+    /// <summary>
+    /// Menghentikan paksa sesi dialog reguler yang sedang berjalan (misal saat terpotong oleh Time Loop).
+    /// </summary>
+    public void ForceStopDialogue()
+    {
+        StopAllCoroutines();
+        _isTyping = false;
+        _isTransitioning = false;
+        HideAllCharacterImages();
+        SetDialogBackgroundActive(false);
+        gameObject.SetActive(false);
     }
 }

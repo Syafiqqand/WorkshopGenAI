@@ -40,6 +40,10 @@ public class TrainSpriteController : MonoBehaviour
     public SpriteRenderer GetGerbong2AtasRenderer() => _gerbong2AtasObject != null ? _gerbong2AtasObject.GetComponent<SpriteRenderer>() : null;
     public SpriteRenderer GetGerbong3AtasRenderer() => _gerbong3AtasObject != null ? _gerbong3AtasObject.GetComponent<SpriteRenderer>() : null;
 
+    private Sprite _originalGerbong1Sprite;
+    private Sprite _originalGerbong2Sprite;
+    private Sprite _originalGerbong3Sprite;
+
     private void Awake()
     {
         if (Instance == null)
@@ -51,6 +55,10 @@ public class TrainSpriteController : MonoBehaviour
             Destroy(gameObject);
             return;
         }
+
+        if (_gerbong1Renderer != null) _originalGerbong1Sprite = _gerbong1Renderer.sprite;
+        if (_gerbong2Renderer != null) _originalGerbong2Sprite = _gerbong2Renderer.sprite;
+        if (_gerbong3Renderer != null) _originalGerbong3Sprite = _gerbong3Renderer.sprite;
     }
 
     private void Start()
@@ -117,5 +125,20 @@ public class TrainSpriteController : MonoBehaviour
         // Nonaktifkan gerbong bawah dan aktifkan gerbong atas
         SetLowerTrainActive(false);
         SetRoofObjectsActive(true);
+    }
+
+    /// <summary>
+    /// Mengembalikan sprite gerbong 1, 2, dan 3 ke kondisi awal (penumpang bangun/normal),
+    /// serta menonaktifkan tampilan atap dan mengaktifkan gerbong bawah.
+    /// </summary>
+    public void RestoreNormalSprites()
+    {
+        IsOnRoof = false;
+        SetRoofObjectsActive(false);
+        SetLowerTrainActive(true);
+
+        if (_gerbong1Renderer != null && _originalGerbong1Sprite != null) _gerbong1Renderer.sprite = _originalGerbong1Sprite;
+        if (_gerbong2Renderer != null && _originalGerbong2Sprite != null) _gerbong2Renderer.sprite = _originalGerbong2Sprite;
+        if (_gerbong3Renderer != null && _originalGerbong3Sprite != null) _gerbong3Renderer.sprite = _originalGerbong3Sprite;
     }
 }

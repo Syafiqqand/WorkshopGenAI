@@ -16,6 +16,9 @@ public class PlayerAnimationController : MonoBehaviour
     [Tooltip("Daftar nama state animasi slash/attack combo di Animator Controller secara berurutan.")]
     [SerializeField] private string[] _slashComboStates = new string[] { "Slash", "Slash 2", "Slash 3" };
 
+    [Tooltip("Nama state animasi parry di Animator Controller.")]
+    [SerializeField] private string _parryStateName = "Parry";
+
     [Tooltip("Nama state animasi saat player terkena serangan musuh.")]
     [SerializeField] private string _takeDamageStateName = "TakeDamage";
 
@@ -85,6 +88,14 @@ public class PlayerAnimationController : MonoBehaviour
     public void PlayDash()
     {
         PlayAnimation(_dashStateName);
+    }
+
+    /// <summary>
+    /// Memainkan animasi Parry saat player menahan tombol Shift.
+    /// </summary>
+    public void PlayParry()
+    {
+        PlayAnimation(_parryStateName);
     }
 
     /// <summary>

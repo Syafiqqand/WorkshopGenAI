@@ -83,6 +83,12 @@ public class PrologManager : MonoBehaviour
 
     private void Start()
     {
+        if (GameManager.Instance != null && GameManager.Instance.SkipProlog)
+        {
+            gameObject.SetActive(false);
+            return;
+        }
+
         if (_autoStartOnAwake)
         {
             StartPrologue();

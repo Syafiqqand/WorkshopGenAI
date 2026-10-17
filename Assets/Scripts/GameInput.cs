@@ -29,6 +29,11 @@ public class GameInput : MonoBehaviour
     /// </summary>
     public float MovementX { get; private set; }
 
+    /// <summary>
+    /// Status apakah tombol parry (Shift) sedang ditekan/ditahan.
+    /// </summary>
+    public bool IsParryHeld { get; private set; }
+
     public bool IsInputActive
     {
         get => _isInputActive;
@@ -60,6 +65,7 @@ public class GameInput : MonoBehaviour
         if (!_isInputActive)
         {
             MovementX = 0f;
+            IsParryHeld = false;
             return;
         }
 
@@ -67,6 +73,7 @@ public class GameInput : MonoBehaviour
         ReadDashInput();
         ReadAttackInput();
         ReadInteractInput();
+        ReadParryInput();
     }
 
     private void ReadMovementInput()
@@ -115,6 +122,12 @@ public class GameInput : MonoBehaviour
         }
     }
 
+    private void ReadParryInput()
+    {
+        // Parry dengan menahan tombol LeftShift atau RightShift
+        IsParryHeld = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
+    }
+
     /// <summary>
     /// Mengaktifkan atau menonaktifkan penerimaan input gameplay (misal: saat pause atau cutscene).
     /// </summary>
@@ -124,6 +137,7 @@ public class GameInput : MonoBehaviour
         if (!active)
         {
             MovementX = 0f;
+            IsParryHeld = false;
         }
     }
 }

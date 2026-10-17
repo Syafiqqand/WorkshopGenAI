@@ -15,6 +15,7 @@ GameObject:
   - component: {fileID: 4685430665814196974}
   - component: {fileID: 5785801189791938326}
   - component: {fileID: 1265081000130698709}
+  - component: {fileID: 9182736450192837465}
   m_Layer: 0
   m_Name: Enemy Kloning
   m_TagString: Untagged
@@ -188,14 +189,31 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   _maxHealth: 100
   _moveSpeed: 2.8
-  _attackRange: 2.2
+  _raycastDistance: 1.5
+  _raycastOffset: {x: 0, y: 0}
+  _targetLayer:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  _showRaycastGizmo: 1
   _attack1Damage: 10
   _attack2Damage: 20
-  _attackDuration: 0.8
   _attackCooldown: 1
+  _attack1Windup: 0.25
+  _attack1ActiveDuration: 0.15
+  _attack1Recovery: 0.15
+  _attack2Windup: 0.35
+  _attack2ActiveDuration: 0.2
+  _attack2Recovery: 0.2
   _takeDamageDuration: 0.5
+  _postAttackChaseDelay: 1
+  _knockbackForce: 3.5
+  _knockbackDuration: 0.15
+  _hitFlashColor: {r: 1, g: 0, b: 0, a: 1}
+  _hitFlashDuration: 0.1
   _hitbox1: {fileID: 7409153797416081382}
   _hitbox2: {fileID: 8739972477127090503}
+  _useFlipX: 1
+  _spriteRenderer: {fileID: 8972803900371147112}
   _animController: {fileID: 1265081000130698709}
   _playerTransform: {fileID: 0}
 --- !u!114 &1265081000130698709
@@ -256,7 +274,7 @@ BoxCollider2D:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 4725144694502291173}
-  m_Enabled: 1
+  m_Enabled: 0
   m_Density: 1
   m_Material: {fileID: 0}
   m_IncludeLayers:
@@ -278,7 +296,7 @@ BoxCollider2D:
   m_CallbackLayers:
     serializedVersion: 2
     m_Bits: 4294967295
-  m_IsTrigger: 0
+  m_IsTrigger: 1
   m_UsedByEffector: 0
   m_UsedByComposite: 0
   m_Offset: {x: 1.4231665, y: 0.80074954}
@@ -333,7 +351,7 @@ BoxCollider2D:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 6818320953979684608}
-  m_Enabled: 1
+  m_Enabled: 0
   m_Density: 1
   m_Material: {fileID: 0}
   m_IncludeLayers:
@@ -355,10 +373,10 @@ BoxCollider2D:
   m_CallbackLayers:
     serializedVersion: 2
     m_Bits: 4294967295
-  m_IsTrigger: 0
+  m_IsTrigger: 1
   m_UsedByEffector: 0
   m_UsedByComposite: 0
-  m_Offset: {x: 0.4644319, y: -0.24948311}
+  m_Offset: {x: 0.80814433, y: -0.24948311}
   m_SpriteTilingProperty:
     border: {x: 0, y: 0, z: 0, w: 0}
     pivot: {x: 0, y: 0}
@@ -369,5 +387,29 @@ BoxCollider2D:
     adaptiveTiling: 0
   m_AutoTiling: 0
   serializedVersion: 2
-  m_Size: {x: 2.8013203, y: 3.9326859}
+  m_Size: {x: 3.4887452, y: 3.9326859}
   m_EdgeRadius: 0
+--- !u!114 &9182736450192837465
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2793373684072777229}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6d250eec22044455b8ce79120a63193f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _enemyController: {fileID: 5785801189791938326}
+  _hpSlider: {fileID: 0}
+  _canvasRect: {fileID: 0}
+  _offset: {x: 0, y: 3.2, z: 0}
+  _barSize: {x: 160, y: 18}
+  _canvasScale: 0.01
+  _useSmoothDrain: 1
+  _smoothSpeed: 6
+  _hideWhenFull: 0
+  _fillColor: {r: 0.92, g: 0.18, b: 0.22, a: 1}
+  _backgroundColor: {r: 0.12, g: 0.12, b: 0.15, a: 0.85}
+  _borderColor: {r: 0.9, g: 0.9, b: 0.9, a: 0.35}

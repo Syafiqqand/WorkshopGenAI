@@ -84,6 +84,13 @@ public class TriggerDoor : MonoBehaviour
     public bool IsPlayerOnRoof => _isPlayerOnRoof;
     public bool IsRoofUnlocked => _isRoofUnlocked;
     public bool HasActiveDoor => _currentActiveDoor.HasValue;
+    public Transform SpawnPosGerbong2Depan => _spawnPosGerbong2Depan;
+
+    public void LockRoofAccess()
+    {
+        _isRoofUnlocked = false;
+        _isPlayerOnRoof = false;
+    }
 
     private void Awake()
     {

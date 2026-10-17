@@ -60,8 +60,25 @@ public class PlayerController : MonoBehaviour, IDamageable
     [Tooltip("Nilai damage untuk serangan Slash 3.")]
     [SerializeField] private int _slash3Damage = 25;
 
-    [Tooltip("Durasi jeda animasi saat player terkena serangan.")]
+    [Header("Take Damage & Knockback Settings")]
+    [Tooltip("Durasi jeda / stun saat player terkena serangan musuh (detik).")]
     [SerializeField] private float _takeDamageDuration = 0.25f;
+
+    [Tooltip("Kekuatan dorongan mundur (knockback) saat terkena serangan.")]
+    [SerializeField] private float _knockbackForce = 4.0f;
+
+    [Tooltip("Durasi dorongan mundur (knockback) saat terkena hit.")]
+    [SerializeField] private float _knockbackDuration = 0.15f;
+
+    [Tooltip("Warna kilatan saat player terkena serangan.")]
+    [SerializeField] private Color _hitFlashColor = Color.red;
+
+    [Tooltip("Durasi kilatan warna merah saat player terkena serangan (detik).")]
+    [SerializeField] private float _hitFlashDuration = 0.12f;
+
+    [Header("Parry Settings")]
+    [Tooltip("Rasio damage yang diterima saat berhasil melakukan parry terhadap serangan berat (Attack 2). Default 0.25 (25%).")]
+    [SerializeField] private float _parryHeavyDamageRatio = 0.25f;
 
     [Header("Visual & Animation")]
     [Tooltip("Gunakan flipX pada SpriteRenderer saat menghadap kiri/kanan.")]
@@ -73,6 +90,7 @@ public class PlayerController : MonoBehaviour, IDamageable
     private Rigidbody2D _rb;
     private Collider2D _collider;
     private SpriteRenderer _spriteRenderer;
+    private Color _originalColor = Color.white;
     private HitboxDamageTrigger _hitbox1Trigger;
     private HitboxDamageTrigger _hitbox2Trigger;
     private HitboxDamageTrigger _hitbox3Trigger;
@@ -81,6 +99,7 @@ public class PlayerController : MonoBehaviour, IDamageable
     private bool _canDash = true;
     private bool _isAttacking;
     private bool _canAttack = true;
+    private bool _isParrying = false;
     private float _facingDirection = 1f; // 1 = kanan, -1 = kiri (default menghadap kanan)
 
     // Variabel state untuk kombo slash
@@ -89,13 +108,37 @@ public class PlayerController : MonoBehaviour, IDamageable
     private float _lastAttackFinishTime = -100f;
     private Coroutine _attackCoroutine;
     private Coroutine _takeDamageCoroutine;
+    private Coroutine _parryKnockbackCoroutine;
+    private Coroutine _flashCoroutine;
 
     public int CurrentHealth => _currentHealth;
     public int MaxHealth => _maxHealth;
     public bool IsDead => _isDead;
     public bool IsDashing => _isDashing;
     public bool IsAttacking => _isAttacking;
+    public bool IsParrying => _isParrying;
+
+    /// <summary>
+    /// Event yang dipanggil saat HP player berubah (currentHealth, maxHealth).
+    /// </summary>
+    public event System.Action<int, int> OnHealthChanged;
+
+    /// <summary>
+    /// Mengembalikan HP player ke kondisi maksimal dan mereset status mati.
+    /// </summary>
+    public void ResetHealth()
+    {
+        _isDead = false;
+        _currentHealth = _maxHealth;
+        OnHealthChanged?.Invoke(_currentHealth, _maxHealth);
+    }
     public int ComboIndex => _comboIndex;
+    public float FacingDirection => _facingDirection;
+    public float TakeDamageDuration
+    {
+        get => _takeDamageDuration;
+        set => _takeDamageDuration = value;
+    }
 
     private void Reset()
     {
@@ -118,6 +161,11 @@ public class PlayerController : MonoBehaviour, IDamageable
         _rb = GetComponent<Rigidbody2D>();
         _collider = GetComponent<Collider2D>();
         _spriteRenderer = GetComponent<SpriteRenderer>();
+
+        if (_spriteRenderer != null)
+        {
+            _originalColor = _spriteRenderer.color;
+        }
 
         if (_rb != null)
         {
@@ -212,11 +260,48 @@ public class PlayerController : MonoBehaviour, IDamageable
             _gameInput.OnAttackTriggered -= OnAttack;
         }
         DisableAllHitboxes();
+        SetIgnoreEnemyCollision(false);
+
+        if (_flashCoroutine != null)
+        {
+            StopCoroutine(_flashCoroutine);
+            _flashCoroutine = null;
+        }
+
+        if (_spriteRenderer != null)
+        {
+            _spriteRenderer.color = _originalColor;
+        }
+
+        if (_animationController != null)
+        {
+            _animationController.PlayIdle();
+        }
     }
 
     private void Update()
     {
         if (_isDead) return;
+
+        // Baca input parry (tombol Shift)
+        bool parryInput = _gameInput != null ? _gameInput.IsParryHeld : (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift));
+        if (parryInput && !_isDashing && !_isTakingDamage)
+        {
+            if (_isAttacking)
+            {
+                if (_attackCoroutine != null) StopCoroutine(_attackCoroutine);
+                DisableAllHitboxes();
+                _isAttacking = false;
+                _comboQueued = false;
+                _comboIndex = 0;
+                _canAttack = true;
+            }
+            _isParrying = true;
+        }
+        else
+        {
+            _isParrying = false;
+        }
 
         // Reset kombo kembali ke tebasan pertama jika pemain tidak menekan tombol lagi dalam kurun waktu jeda
         if (!_isAttacking && _comboIndex > 0 && Time.time - _lastAttackFinishTime > _comboResetTime)
@@ -232,12 +317,18 @@ public class PlayerController : MonoBehaviour, IDamageable
     {
         if (_isDead || _isTakingDamage) return;
 
+        if (_isParrying && _parryKnockbackCoroutine == null)
+        {
+            _rb.velocity = new Vector2(0f, _rb.velocity.y);
+            return;
+        }
+
         HandleHorizontalMovement();
     }
 
     private void OnAttack()
     {
-        if (_isDead || _isTakingDamage || !_canAttack || _isDashing) return;
+        if (_isDead || _isTakingDamage || !_canAttack || _isDashing || _isParrying) return;
 
         int maxCombo = _animationController != null ? _animationController.SlashComboCount : 3;
 
@@ -345,16 +436,64 @@ public class PlayerController : MonoBehaviour, IDamageable
 
     public void TakeDamage(int damage)
     {
+        // Default knockback ke belakang berlawanan arah hadap player saat ini
+        Vector2 defaultKnockbackDir = new Vector2(-_facingDirection, 0f);
+        TakeDamage(damage, defaultKnockbackDir, false);
+    }
+
+    public void TakeDamage(int damage, Vector2 knockbackDirection)
+    {
+        TakeDamage(damage, knockbackDirection, false);
+    }
+
+    public void TakeDamage(int damage, Vector2 knockbackDirection, bool isHeavyAttack)
+    {
         if (_isDead) return;
 
+        // 1. Logika Parry: jika player sedang menahan tombol Shift
+        if (_isParrying)
+        {
+            if (isHeavyAttack)
+            {
+                // Serangan berat (Attack 2): Player tetap terkena 25% damage
+                int reducedDamage = Mathf.RoundToInt(damage * _parryHeavyDamageRatio);
+                if (reducedDamage < 1 && damage > 0) reducedDamage = 1;
+
+                _currentHealth -= reducedDamage;
+                if (_currentHealth <= 0)
+                {
+                    _currentHealth = 0;
+                    _isDead = true;
+                    OnHealthChanged?.Invoke(_currentHealth, _maxHealth);
+                    Die();
+                    return;
+                }
+                OnHealthChanged?.Invoke(_currentHealth, _maxHealth);
+            }
+            // Serangan biasa (Attack 1): 0 damage.
+            // Baik Attack 1 maupun Attack 2 yang di-parry:
+            // - Tetap terkena efek dorongan mundur (knockback)
+            // - TANPA perubahan warna sprite merah
+            // - TANPA animasi take damage (tetap stay di pose animasi parry selama menahan shift)
+            if (_parryKnockbackCoroutine != null)
+            {
+                StopCoroutine(_parryKnockbackCoroutine);
+            }
+            _parryKnockbackCoroutine = StartCoroutine(ParryKnockbackRoutine(knockbackDirection));
+            return;
+        }
+
+        // 2. Jika tidak sedang parry: jalankan TakeDamage standar
         _currentHealth -= damage;
         if (_currentHealth <= 0)
         {
             _currentHealth = 0;
             _isDead = true;
+            OnHealthChanged?.Invoke(_currentHealth, _maxHealth);
             Die();
             return;
         }
+        OnHealthChanged?.Invoke(_currentHealth, _maxHealth);
 
         // Hentikan serangan saat terkena hit
         if (_attackCoroutine != null)
@@ -369,24 +508,106 @@ public class PlayerController : MonoBehaviour, IDamageable
         {
             StopCoroutine(_takeDamageCoroutine);
         }
-        _takeDamageCoroutine = StartCoroutine(TakeDamageRoutine());
+        _takeDamageCoroutine = StartCoroutine(TakeDamageRoutine(knockbackDirection));
     }
 
-    private IEnumerator TakeDamageRoutine()
+    private IEnumerator ParryKnockbackRoutine(Vector2 knockbackDir)
+    {
+        float elapsed = 0f;
+        while (elapsed < _knockbackDuration)
+        {
+            float speed = Mathf.Lerp(_knockbackForce, 0f, elapsed / _knockbackDuration);
+            _rb.velocity = new Vector2(knockbackDir.x * speed, 0f);
+            elapsed += Time.deltaTime;
+            yield return null;
+        }
+
+        _rb.velocity = Vector2.zero;
+        _parryKnockbackCoroutine = null;
+    }
+
+    private IEnumerator TakeDamageRoutine(Vector2 knockbackDir)
     {
         _isTakingDamage = true;
-        _rb.velocity = new Vector2(0f, _rb.velocity.y);
+
+        // Picu kilatan warna merah sesuai durasi hit flash yang diatur di Inspector
+        TriggerHitFlash();
 
         _animationController?.PlayTakeDamage();
 
-        yield return new WaitForSeconds(_takeDamageDuration);
+        // Terapkan dorongan knockback mundur ke belakang
+        float elapsed = 0f;
+        while (elapsed < _knockbackDuration)
+        {
+            float speed = Mathf.Lerp(_knockbackForce, 0f, elapsed / _knockbackDuration);
+            _rb.velocity = new Vector2(knockbackDir.x * speed, 0f);
+            elapsed += Time.deltaTime;
+            yield return null;
+        }
+
+        _rb.velocity = Vector2.zero;
+
+        // Tunggu sisa durasi animasi jika masih ada
+        float remainingTime = _takeDamageDuration - _knockbackDuration;
+        if (remainingTime > 0f)
+        {
+            yield return new WaitForSeconds(remainingTime);
+        }
 
         _isTakingDamage = false;
     }
 
+    private void TriggerHitFlash()
+    {
+        if (_flashCoroutine != null)
+        {
+            StopCoroutine(_flashCoroutine);
+        }
+        _flashCoroutine = StartCoroutine(HitFlashRoutine());
+    }
+
+    private IEnumerator HitFlashRoutine()
+    {
+        if (_spriteRenderer != null)
+        {
+            _spriteRenderer.color = _hitFlashColor;
+        }
+
+        yield return new WaitForSeconds(_hitFlashDuration);
+
+        if (_spriteRenderer != null)
+        {
+            _spriteRenderer.color = _originalColor;
+        }
+
+        _flashCoroutine = null;
+    }
+
     private void Die()
     {
+        OnHealthChanged?.Invoke(0, _maxHealth);
+
+        if (_flashCoroutine != null)
+        {
+            StopCoroutine(_flashCoroutine);
+            _flashCoroutine = null;
+        }
+
+        if (_parryKnockbackCoroutine != null)
+        {
+            StopCoroutine(_parryKnockbackCoroutine);
+            _parryKnockbackCoroutine = null;
+        }
+        _isParrying = false;
+
         DisableAllHitboxes();
+        SetIgnoreEnemyCollision(false);
+
+        if (_spriteRenderer != null)
+        {
+            _spriteRenderer.color = _originalColor;
+        }
+
         _rb.velocity = Vector2.zero;
 
         // Player mati
@@ -426,6 +647,9 @@ public class PlayerController : MonoBehaviour, IDamageable
         _canDash = false;
         _isDashing = true;
 
+        // Abaikan tabrakan fisik dengan enemy agar player bisa tembus saat dash
+        SetIgnoreEnemyCollision(true);
+
         float originalGravity = _rb.gravityScale;
         _rb.gravityScale = 0f;
         _rb.velocity = new Vector2(direction * _dashSpeed, 0f);
@@ -436,13 +660,72 @@ public class PlayerController : MonoBehaviour, IDamageable
         _rb.velocity = new Vector2(0f, _rb.velocity.y);
         _isDashing = false;
 
+        // Pulihkan tabrakan fisik kembali setelah dash selesai
+        StartCoroutine(RestoreEnemyCollisionRoutine());
+
         yield return new WaitForSeconds(_dashCooldown);
         _canDash = true;
     }
 
+    private IEnumerator RestoreEnemyCollisionRoutine()
+    {
+        // Tunggu sesaat jika player masih bertumpukan (overlapping) dengan musuh saat dash berakhir
+        if (_collider != null)
+        {
+            EnemyController[] enemies = FindObjectsOfType<EnemyController>();
+            float timeout = 0.3f;
+            float elapsed = 0f;
+
+            while (elapsed < timeout)
+            {
+                bool anyOverlap = false;
+                for (int i = 0; i < enemies.Length; i++)
+                {
+                    if (enemies[i] == null) continue;
+                    Collider2D enemyCol = enemies[i].GetComponent<Collider2D>();
+                    if (enemyCol != null && enemyCol.enabled && _collider.IsTouching(enemyCol))
+                    {
+                        anyOverlap = true;
+                        break;
+                    }
+                }
+
+                if (!anyOverlap) break;
+
+                elapsed += Time.deltaTime;
+                yield return null;
+            }
+        }
+
+        SetIgnoreEnemyCollision(false);
+    }
+
+    /// <summary>
+    /// Mengatur apakah tabrakan fisik antara player dan seluruh musuh diabaikan (tembus) atau aktif (benturan).
+    /// </summary>
+    public void SetIgnoreEnemyCollision(bool ignore)
+    {
+        if (_collider == null)
+        {
+            _collider = GetComponent<Collider2D>();
+        }
+        if (_collider == null) return;
+
+        EnemyController[] enemies = FindObjectsOfType<EnemyController>();
+        for (int i = 0; i < enemies.Length; i++)
+        {
+            if (enemies[i] == null) continue;
+            Collider2D enemyCollider = enemies[i].GetComponent<Collider2D>();
+            if (enemyCollider != null && enemyCollider.enabled)
+            {
+                Physics2D.IgnoreCollision(_collider, enemyCollider, ignore);
+            }
+        }
+    }
+
     private void HandleHorizontalMovement()
     {
-        if (_isDashing || _isAttacking) return;
+        if (_isDashing || _isAttacking || _isParrying) return;
 
         float inputX = _gameInput != null ? _gameInput.MovementX : 0f;
         _rb.velocity = new Vector2(inputX * _moveSpeed, 0f);
@@ -523,17 +806,22 @@ public class PlayerController : MonoBehaviour, IDamageable
         {
             _animationController.PlayDash();
         }
-        // 2. Slash/Attack saat sedang menyerang
+        // 2. Parry saat tombol Shift ditahan
+        else if (_isParrying)
+        {
+            _animationController.PlayParry();
+        }
+        // 3. Slash/Attack saat sedang menyerang
         else if (_isAttacking)
         {
             _animationController.PlaySlash(_comboIndex);
         }
-        // 3. Walking saat bergerak horizontal
+        // 4. Walking saat bergerak horizontal
         else if (Mathf.Abs(_gameInput.MovementX) > 0.01f)
         {
             _animationController.PlayWalking();
         }
-        // 4. Idle saat diam
+        // 5. Idle saat diam
         else
         {
             _animationController.PlayIdle();

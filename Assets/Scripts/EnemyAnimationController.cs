@@ -45,7 +45,10 @@ public class EnemyAnimationController : MonoBehaviour
 
     private void Start()
     {
-        PlayIdle();
+        if (string.IsNullOrEmpty(_currentAnimationState))
+        {
+            PlayIdle();
+        }
     }
 
     /// <summary>
@@ -66,6 +69,6 @@ public class EnemyAnimationController : MonoBehaviour
     public void PlayAttack1(bool forceRestart = true) => PlayAnimation(_attack1StateName, forceRestart);
     public void PlayAttack2(bool forceRestart = true) => PlayAnimation(_attack2StateName, forceRestart);
     public void PlayTakeDamage() => PlayAnimation(_takeDamageStateName, true);
-    public void PlayParry() => PlayAnimation(_parryStateName, true);
+    public void PlayParry(bool forceRestart = false) => PlayAnimation(_parryStateName, forceRestart);
     public void PlayDeath() => PlayAnimation(_deathStateName, true);
 }

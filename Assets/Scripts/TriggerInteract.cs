@@ -6,7 +6,10 @@ public class TriggerInteract : MonoBehaviour
     {
         Duduk,
         Toilet,
-        EnemyKloning1
+        EnemyKloning1,
+        EnemyKloning2,
+        EnemyRealDialogue,
+        EnemyRealSpawn
     }
 
     [Header("Skenario Duduk")]
@@ -30,6 +33,20 @@ public class TriggerInteract : MonoBehaviour
     [Tooltip("Prefab ikon interaksi untuk Enemy Kloning 1 (misalnya prefab tombol 'E'). Jika kosong, otomatis fallback ke ikon Duduk/Toilet.")]
     [SerializeField] private GameObject _interactIconEnemyKloningPrefab;
 
+    [Header("Enemy Kloningan 2")]
+    [Tooltip("Collider2D trigger untuk mendeteksi player mendekati Enemy Kloning 2 di atap gerbong (pastikan IsTrigger aktif).")]
+    [SerializeField] private Collider2D _triggerEnemyKloning2Collider;
+
+    [Header("Enemy Real")]
+    [Tooltip("Collider2D trigger 1: Memunculkan dialog player tanpa background saat disentuh (hanya aktif jika 1 kloningan sudah mati).")]
+    [SerializeField] private Collider2D _triggerEnemyRealDialogueCollider;
+
+    [Tooltip("Collider2D trigger 2: Memunculkan Enemy Real secara langsung di spawn pos saat disentuh (hanya aktif jika 1 kloningan sudah mati).")]
+    [SerializeField] private Collider2D _triggerEnemyRealSpawnCollider;
+
+    [Tooltip("Titik / posisi spawn untuk Enemy Real saat Trigger 2 disentuh (opsional jika sudah di-assign di EnemyManager).")]
+    [SerializeField] private Transform _spawnPosEnemyReal;
+
     [Header("Settings")]
     [Tooltip("Jarak offset posisi ikon interaksi relatif terhadap posisi trigger.")]
     [SerializeField] private Vector3 _iconOffset = new Vector3(0f, 1.2f, 0f);
@@ -43,9 +60,32 @@ public class TriggerInteract : MonoBehaviour
     private InteractType? _activeInteractType = null;
     private bool _hasChosenScenario = false;
     private bool _hasInteractedEnemyKloning1 = false;
+    private bool _hasInteractedEnemyKloning2 = false;
+    private bool _hasTriggeredEnemyRealDialogue = false;
+    private bool _hasTriggeredEnemyRealSpawn = false;
 
     public bool HasChosenScenario => _hasChosenScenario;
     public bool HasInteractedEnemyKloning1 => _hasInteractedEnemyKloning1;
+    public bool HasInteractedEnemyKloning2 => _hasInteractedEnemyKloning2;
+    public bool HasTriggeredEnemyRealDialogue => _hasTriggeredEnemyRealDialogue;
+    public bool HasTriggeredEnemyRealSpawn => _hasTriggeredEnemyRealSpawn;
+    public Collider2D TriggerEnemyKloning2Collider => _triggerEnemyKloning2Collider;
+    public Collider2D TriggerEnemyRealDialogueCollider => _triggerEnemyRealDialogueCollider;
+    public Collider2D TriggerEnemyRealSpawnCollider => _triggerEnemyRealSpawnCollider;
+    public Transform SpawnPosEnemyReal => _spawnPosEnemyReal;
+
+    public bool HasAnyKloningDied()
+    {
+        if (EnemyManager.Instance != null && EnemyManager.Instance.HasAnyKloningDied)
+        {
+            return true;
+        }
+        if (GameManager.Instance != null && GameManager.Instance.HasAnyKloningDied)
+        {
+            return true;
+        }
+        return false;
+    }
 
     private void Awake()
     {
@@ -62,6 +102,9 @@ public class TriggerInteract : MonoBehaviour
         RegisterTrigger(_triggerDudukCollider, InteractType.Duduk);
         RegisterTrigger(_triggerToiletCollider, InteractType.Toilet);
         RegisterTrigger(_triggerEnemyKloning1Collider, InteractType.EnemyKloning1);
+        RegisterTrigger(_triggerEnemyKloning2Collider, InteractType.EnemyKloning2);
+        RegisterTrigger(_triggerEnemyRealDialogueCollider, InteractType.EnemyRealDialogue);
+        RegisterTrigger(_triggerEnemyRealSpawnCollider, InteractType.EnemyRealSpawn);
     }
 
     /// <summary>
@@ -84,12 +127,18 @@ public class TriggerInteract : MonoBehaviour
     {
         _hasChosenScenario = false;
         _hasInteractedEnemyKloning1 = false;
+        _hasInteractedEnemyKloning2 = false;
+        _hasTriggeredEnemyRealDialogue = false;
+        _hasTriggeredEnemyRealSpawn = false;
         _activeInteractType = null;
         DestroyIcon();
 
         if (_triggerDudukCollider != null) _triggerDudukCollider.enabled = true;
         if (_triggerToiletCollider != null) _triggerToiletCollider.enabled = true;
         if (_triggerEnemyKloning1Collider != null) _triggerEnemyKloning1Collider.enabled = true;
+        if (_triggerEnemyKloning2Collider != null) _triggerEnemyKloning2Collider.enabled = IsPlayerOnRoof();
+        if (_triggerEnemyRealDialogueCollider != null) _triggerEnemyRealDialogueCollider.enabled = HasAnyKloningDied() && !_hasTriggeredEnemyRealDialogue && !IsPlayerOnRoof();
+        if (_triggerEnemyRealSpawnCollider != null) _triggerEnemyRealSpawnCollider.enabled = HasAnyKloningDied() && !_hasTriggeredEnemyRealSpawn && !IsPlayerOnRoof();
     }
 
     private void RegisterTrigger(Collider2D col, InteractType type)
@@ -136,6 +185,38 @@ public class TriggerInteract : MonoBehaviour
             }
         }
 
+        // Trigger Enemy Kloning 2 hanya aktif saat player berada di atap gerbong dan belum pernah berdialog
+        if (_triggerEnemyKloning2Collider != null)
+        {
+            bool shouldTrigger2BeEnabled = !_hasInteractedEnemyKloning2 && onRoof;
+            if (_triggerEnemyKloning2Collider.enabled != shouldTrigger2BeEnabled)
+            {
+                _triggerEnemyKloning2Collider.enabled = shouldTrigger2BeEnabled;
+            }
+        }
+
+        bool kloningDied = HasAnyKloningDied();
+
+        // Trigger Enemy Real Dialogue hanya aktif jika salah satu kloningan sudah mati, belum pernah terpicu, dan player TIDAK di atap gerbong
+        if (_triggerEnemyRealDialogueCollider != null)
+        {
+            bool shouldDialogueBeEnabled = kloningDied && !_hasTriggeredEnemyRealDialogue && !onRoof;
+            if (_triggerEnemyRealDialogueCollider.enabled != shouldDialogueBeEnabled)
+            {
+                _triggerEnemyRealDialogueCollider.enabled = shouldDialogueBeEnabled;
+            }
+        }
+
+        // Trigger Enemy Real Spawn hanya aktif jika salah satu kloningan sudah mati, belum pernah terpicu, dan player TIDAK di atap gerbong
+        if (_triggerEnemyRealSpawnCollider != null)
+        {
+            bool shouldSpawnBeEnabled = kloningDied && !_hasTriggeredEnemyRealSpawn && !onRoof;
+            if (_triggerEnemyRealSpawnCollider.enabled != shouldSpawnBeEnabled)
+            {
+                _triggerEnemyRealSpawnCollider.enabled = shouldSpawnBeEnabled;
+            }
+        }
+
         // Jika sedang di atap dan icon EnemyKloning1 sedang aktif, segera bersihkan
         if (onRoof && _activeInteractType == InteractType.EnemyKloning1)
         {
@@ -167,12 +248,42 @@ public class TriggerInteract : MonoBehaviour
             {
                 _triggerEnemyKloning1Collider.enabled = false;
             }
+
+            if (_triggerEnemyKloning2Collider != null && !_hasInteractedEnemyKloning2)
+            {
+                _triggerEnemyKloning2Collider.enabled = true;
+            }
+
+            // Nonaktifkan trigger enemy real jika player berada di gerbong atas (atap)
+            if (_triggerEnemyRealDialogueCollider != null)
+            {
+                _triggerEnemyRealDialogueCollider.enabled = false;
+            }
+            if (_triggerEnemyRealSpawnCollider != null)
+            {
+                _triggerEnemyRealSpawnCollider.enabled = false;
+            }
         }
         else
         {
             if (_hasChosenScenario && !_hasInteractedEnemyKloning1 && _triggerEnemyKloning1Collider != null)
             {
                 _triggerEnemyKloning1Collider.enabled = true;
+            }
+
+            if (_triggerEnemyKloning2Collider != null)
+            {
+                _triggerEnemyKloning2Collider.enabled = false;
+            }
+
+            bool kloningDied = HasAnyKloningDied();
+            if (_triggerEnemyRealDialogueCollider != null && kloningDied && !_hasTriggeredEnemyRealDialogue)
+            {
+                _triggerEnemyRealDialogueCollider.enabled = true;
+            }
+            if (_triggerEnemyRealSpawnCollider != null && kloningDied && !_hasTriggeredEnemyRealSpawn)
+            {
+                _triggerEnemyRealSpawnCollider.enabled = true;
             }
         }
     }
@@ -193,6 +304,58 @@ public class TriggerInteract : MonoBehaviour
         {
             // Enemy kloning 1 hanya aktif setelah penumpang tidur, belum pernah diinteract, DAN TIDAK sedang di gerbong atas
             if (!_hasChosenScenario || _hasInteractedEnemyKloning1 || IsPlayerOnRoof()) return;
+        }
+        else if (type == InteractType.EnemyKloning2)
+        {
+            // Enemy kloning 2 langsung memicu dialog saat disentuh / didekati (tanpa perlu tekan tombol)
+            if (_hasInteractedEnemyKloning2 || !IsPlayerOnRoof()) return;
+
+            _hasInteractedEnemyKloning2 = true;
+            if (_triggerEnemyKloning2Collider != null)
+            {
+                _triggerEnemyKloning2Collider.enabled = false;
+            }
+
+            if (GameManager.Instance != null)
+            {
+                GameManager.Instance.StartEnemyKloning2Dialogue();
+            }
+            return;
+        }
+        else if (type == InteractType.EnemyRealDialogue)
+        {
+            // Trigger 1: Memunculkan dialog player tanpa background saat disentuh (tanpa tombol E, tidak boleh di atap gerbong)
+            if (!HasAnyKloningDied() || _hasTriggeredEnemyRealDialogue || IsPlayerOnRoof()) return;
+
+            _hasTriggeredEnemyRealDialogue = true;
+            if (_triggerEnemyRealDialogueCollider != null)
+            {
+                _triggerEnemyRealDialogueCollider.enabled = false;
+            }
+
+            if (GameManager.Instance != null)
+            {
+                GameManager.Instance.StartEnemyRealDialogue();
+            }
+            return;
+        }
+        else if (type == InteractType.EnemyRealSpawn)
+        {
+            // Trigger 2: Memunculkan Enemy Real secara langsung di spawn pos saat disentuh + surprise attack (tanpa tombol E, tidak boleh di atap gerbong)
+            if (!HasAnyKloningDied() || _hasTriggeredEnemyRealSpawn || IsPlayerOnRoof()) return;
+
+            _hasTriggeredEnemyRealSpawn = true;
+            if (_triggerEnemyRealSpawnCollider != null)
+            {
+                _triggerEnemyRealSpawnCollider.enabled = false;
+            }
+
+            if (EnemyManager.Instance != null)
+            {
+                Transform targetSpawn = _spawnPosEnemyReal != null ? _spawnPosEnemyReal : EnemyManager.Instance.SpawnPosEnemyReal;
+                EnemyManager.Instance.SpawnEnemyReal(surpriseAttack: true, spawnPosOverride: targetSpawn);
+            }
+            return;
         }
 
         _activeInteractType = type;
@@ -318,6 +481,16 @@ public class InteractTriggerReceiver : MonoBehaviour
     private void OnTriggerEnter2D(Collider2D collision)
     {
         if (IsPlayer(collision))
+        {
+            _manager?.OnPlayerEnterTrigger(_type, _collider);
+        }
+    }
+
+    private void OnTriggerStay2D(Collider2D collision)
+    {
+        if ((_type == TriggerInteract.InteractType.EnemyKloning2 ||
+             _type == TriggerInteract.InteractType.EnemyRealDialogue ||
+             _type == TriggerInteract.InteractType.EnemyRealSpawn) && IsPlayer(collision))
         {
             _manager?.OnPlayerEnterTrigger(_type, _collider);
         }

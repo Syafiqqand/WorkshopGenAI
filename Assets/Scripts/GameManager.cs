@@ -5,7 +5,16 @@ public class GameManager : MonoBehaviour
 {
     public static GameManager Instance { get; private set; }
 
+    /// <summary>
+    /// Event yang dipanggil saat dialog kematian enemy kloning telah selesai dibaca.
+    /// </summary>
+    public static event System.Action OnEnemyDeathDialogueFinished;
+
     [Header("Prologue Settings")]
+    [InspectorName("Skip Prolog")]
+    [Tooltip("Jika dicentang, game akan langsung masuk ke gameplay tanpa memutar prolog.")]
+    [SerializeField] private bool _skipProlog = false;
+
     [Tooltip("GameObject root prolog (berisi semua UI prolog dan komponen PrologManager).")]
     [SerializeField] private GameObject _prologueObject;
 
@@ -24,6 +33,15 @@ public class GameManager : MonoBehaviour
     private bool _isClockTransitionRunning = false;
     private bool _isPrologueCompleteRunning = false;
     private bool _isScenarioTransitionRunning = false;
+    private bool _hasAnyKloningDied = false;
+
+    public bool HasAnyKloningDied => _hasAnyKloningDied;
+
+    public bool SkipProlog
+    {
+        get => _skipProlog;
+        set => _skipProlog = value;
+    }
 
     private void Awake()
     {
@@ -35,6 +53,11 @@ public class GameManager : MonoBehaviour
         {
             Destroy(gameObject);
             return;
+        }
+
+        if (_skipProlog && _prologueObject != null)
+        {
+            _prologueObject.SetActive(false);
         }
 
         FindPlayerIfNeeded();
@@ -58,8 +81,23 @@ public class GameManager : MonoBehaviour
             _dialoguePanel.SetActive(false);
         }
 
-        // Saat game pertama kali dimulai, masuk ke prolog terlebih dahulu jika ada
-        if (_prologueObject != null)
+        // Saat game pertama kali dimulai, cek apakah prolog dilewati
+        if (_skipProlog)
+        {
+            if (_prologueObject != null)
+            {
+                _prologueObject.SetActive(false);
+            }
+
+            if (TimeManager.Instance != null)
+            {
+                TimeManager.Instance.SetClockIconActive(true);
+                TimeManager.Instance.SetTimeTo10PM();
+            }
+
+            StartGameplayFlow();
+        }
+        else if (_prologueObject != null)
         {
             StartPrologueFlow();
         }
@@ -68,6 +106,7 @@ public class GameManager : MonoBehaviour
             if (TimeManager.Instance != null)
             {
                 TimeManager.Instance.SetClockIconActive(true);
+                TimeManager.Instance.SetTimeTo10PM();
             }
             StartGameplayFlow();
         }
@@ -246,14 +285,14 @@ public class GameManager : MonoBehaviour
 
     /// <summary>
     /// Dipanggil saat dialog Skenario Duduk selesai: memutar transisi Fade In, jeda 2 detik saat layar hitam
-    /// (ubah sprite gerbong & loncat jam ke 23:50), lalu membuka dialog Setelah Skenario Duduk dengan background dialog aktif.
+    /// (ubah sprite gerbong & loncat jam ke 23:55 / 11:55 PM), lalu membuka dialog Setelah Skenario Duduk dengan background dialog aktif.
     /// </summary>
     public void OnSittingScenarioFinished()
     {
         if (_isScenarioTransitionRunning) return;
         _isScenarioTransitionRunning = true;
 
-        StartCoroutine(ScenarioTransitionRoutine(Dialogue.ScenarioType.SetelahDuduk, 23, 50));
+        StartCoroutine(ScenarioTransitionRoutine(Dialogue.ScenarioType.SetelahDuduk, 23, 55));
     }
 
     /// <summary>
@@ -438,10 +477,418 @@ public class GameManager : MonoBehaviour
 
         if (EnemyManager.Instance != null)
         {
+            EnemyManager.Instance.DeactivateAuraIblis();
             EnemyManager.Instance.SpawnEnemyKloning1();
         }
 
         SetPlayerActive(true);
+    }
+
+    /// <summary>
+    /// Memulai dialog Enemy Kloningan 2 di atap gerbong.
+    /// </summary>
+    public void StartEnemyKloning2Dialogue()
+    {
+        SetPlayerActive(false);
+        OpenDialoguePanel(Dialogue.ScenarioType.EnemyKloning2);
+    }
+
+    /// <summary>
+    /// Dipanggil saat dialog Enemy Kloningan 2 selesai: menutup panel dialog,
+    /// mengaktifkan AI Enemy Kloningan 2 untuk memulai battle, dan mengembalikan kontrol player.
+    /// </summary>
+    public void OnEnemyKloning2DialogueFinished()
+    {
+        if (_dialoguePanel != null)
+        {
+            _dialoguePanel.SetActive(false);
+        }
+
+        if (EnemyManager.Instance != null)
+        {
+            EnemyManager.Instance.ActivateEnemyKloning2AI();
+        }
+
+        SetPlayerActive(true);
+    }
+
+    /// <summary>
+    /// Memulai dialog saat Enemy Kloning berhasil dikalahkan / mati dengan jeda waktu tertentu.
+    /// Selama jeda dan selama dialog berlangsung, kontrol player dinonaktifkan.
+    /// </summary>
+    public void StartEnemyKloningMatiDialogue(float delay = 2.0f)
+    {
+        // Langsung nonaktifkan input dan pergerakan player seketika musuh mati
+        SetPlayerActive(false);
+
+        if (delay > 0f)
+        {
+            StartCoroutine(EnemyKloningMatiDialogueRoutine(delay));
+        }
+        else
+        {
+            OpenDialoguePanel(Dialogue.ScenarioType.EnemyKloningMati);
+        }
+    }
+
+    private IEnumerator EnemyKloningMatiDialogueRoutine(float delay)
+    {
+        yield return new WaitForSeconds(delay);
+        OpenDialoguePanel(Dialogue.ScenarioType.EnemyKloningMati);
+    }
+
+    /// <summary>
+    /// Dipanggil saat dialog Enemy Kloning Mati selesai: menutup panel dialog,
+    /// memberi tahu musuh agar menghilang 1 detik kemudian, dan mengembalikan kontrol player.
+    /// </summary>
+    public void OnEnemyKloningMatiDialogueFinished()
+    {
+        if (_dialoguePanel != null)
+        {
+            _dialoguePanel.SetActive(false);
+        }
+
+        NotifyKloningDied();
+
+        OnEnemyDeathDialogueFinished?.Invoke();
+
+        // Notifikasi langsung semua EnemyController yang sedang mati
+        EnemyController[] enemies = FindObjectsOfType<EnemyController>();
+        for (int i = 0; i < enemies.Length; i++)
+        {
+            if (enemies[i] != null && enemies[i].IsDead)
+            {
+                enemies[i].NotifyDeathDialogueFinished();
+            }
+        }
+
+        SetPlayerActive(true);
+    }
+
+    /// <summary>
+    /// Mencatat bahwa setidaknya satu kloningan enemy telah berhasil dikalahkan.
+    /// </summary>
+    public void NotifyKloningDied()
+    {
+        _hasAnyKloningDied = true;
+        if (EnemyManager.Instance != null && !EnemyManager.Instance.HasAnyKloningDied)
+        {
+            EnemyManager.Instance.NotifyKloningDied();
+        }
+    }
+
+    /// <summary>
+    /// Memulai dialog player saat menyentuh trigger kemunculan Enemy Real (tanpa background).
+    /// </summary>
+    public void StartEnemyRealDialogue()
+    {
+        SetPlayerActive(false);
+        OpenDialoguePanel(Dialogue.ScenarioType.EnemyRealDialogue);
+    }
+
+    /// <summary>
+    /// Dipanggil saat dialog menuju Enemy Real selesai: menutup panel dialog dan mengembalikan kontrol player.
+    /// </summary>
+    public void OnEnemyRealDialogueFinished()
+    {
+        if (_dialoguePanel != null)
+        {
+            _dialoguePanel.SetActive(false);
+        }
+        SetPlayerActive(true);
+    }
+
+    /// <summary>
+    /// Memulai dialog setelah Enemy Real melancarkan serangan kejutan (tanpa background).
+    /// </summary>
+    public void StartEnemyRealBattleDialogue()
+    {
+        SetPlayerActive(false);
+        OpenDialoguePanel(Dialogue.ScenarioType.EnemyRealBattle);
+    }
+
+    /// <summary>
+    /// Dipanggil saat dialog konfrontasi Enemy Real selesai: menutup panel dialog,
+    /// mengaktifkan kembali kontrol player dan AI Enemy Real untuk memulai final battle.
+    /// </summary>
+    public void OnEnemyRealBattleDialogueFinished()
+    {
+        if (_dialoguePanel != null)
+        {
+            _dialoguePanel.SetActive(false);
+        }
+
+        if (EnemyManager.Instance != null)
+        {
+            EnemyManager.Instance.ActivateEnemyRealAI();
+        }
+
+        SetPlayerActive(true);
+    }
+
+    private bool _isTimeLoopRunning = false;
+    public bool IsTimeLoopRunning => _isTimeLoopRunning;
+
+    /// <summary>
+    /// Memulai alur Time Loop saat jam 00:00 AM atau dipanggil manual.
+    /// Menghentikan seluruh aktivitas yang sedang berjalan dan memutar urutan Time Loop.
+    /// </summary>
+    public void TriggerTimeLoop()
+    {
+        if (_isTimeLoopRunning) return;
+        _isTimeLoopRunning = true;
+
+        StartCoroutine(TimeLoopSequenceRoutine());
+    }
+
+    private IEnumerator TimeLoopSequenceRoutine()
+    {
+        // 1. Hentikan jalannya waktu
+        if (TimeManager.Instance != null)
+        {
+            TimeManager.Instance.IsTimeRunning = false;
+        }
+
+        // 2. Matikan kontrol player dan input gameplay secara instan
+        SetPlayerActive(false);
+
+        // 3. Hentikan paksa seluruh dialog reguler yang mungkin sedang terbuka
+        Dialogue[] activeDialogues = FindObjectsOfType<Dialogue>(true);
+        for (int i = 0; i < activeDialogues.Length; i++)
+        {
+            if (activeDialogues[i] != null)
+            {
+                activeDialogues[i].ForceStopDialogue();
+            }
+        }
+
+        // 4. Cari komponen TimeLoopDialogue (bahkan jika GameObject-nya nonaktif di scene)
+        TimeLoopDialogue timeLoopDiag = TimeLoopDialogue.Instance ?? FindObjectOfType<TimeLoopDialogue>(true);
+
+        // Cari GameObject Transisi khusus Time Loop (GameObject "Lose (Time Loop)")
+        GameObject timeLoopTransObj = null;
+        Transition timeLoopTrans = null;
+
+        if (timeLoopDiag != null && timeLoopDiag.TimeLoopTransitionObject != null)
+        {
+            timeLoopTransObj = timeLoopDiag.TimeLoopTransitionObject;
+        }
+
+        if (timeLoopTransObj == null)
+        {
+            // Fallback cari GameObject bernama "Lose (Time Loop)" di scene
+            GameObject[] allObjects = Resources.FindObjectsOfTypeAll<GameObject>();
+            for (int i = 0; i < allObjects.Length; i++)
+            {
+                if (allObjects[i] != null && allObjects[i].scene.isLoaded && allObjects[i].name == "Lose (Time Loop)")
+                {
+                    timeLoopTransObj = allObjects[i];
+                    break;
+                }
+            }
+        }
+
+        if (timeLoopTransObj != null)
+        {
+            timeLoopTrans = timeLoopTransObj.GetComponent<Transition>();
+            if (timeLoopTrans == null)
+            {
+                timeLoopTrans = timeLoopTransObj.GetComponentInChildren<Transition>(true);
+            }
+        }
+
+        // 5. Matikan transisi reguler lain agar tidak tumpang tindih
+        Transition[] allTransitions = FindObjectsOfType<Transition>(true);
+        for (int i = 0; i < allTransitions.Length; i++)
+        {
+            if (allTransitions[i] != null && (timeLoopTransObj == null || allTransitions[i].gameObject != timeLoopTransObj))
+            {
+                allTransitions[i].StopAllCoroutines();
+                allTransitions[i].gameObject.SetActive(false);
+            }
+        }
+
+        // 6. Matikan AI serta hentikan seluruh musuh di scene
+        EnemyController[] enemies = FindObjectsOfType<EnemyController>();
+        for (int i = 0; i < enemies.Length; i++)
+        {
+            if (enemies[i] != null)
+            {
+                enemies[i].StopAllCoroutines();
+                enemies[i].SetAIActive(false);
+            }
+        }
+
+        // 7. Putar transisi khusus Time Loop bagian Fade In (stay di frame terakhir / layar tertutup)
+        if (timeLoopTrans != null)
+        {
+            timeLoopTrans.gameObject.SetActive(true);
+            bool fadeInCompleted = false;
+            timeLoopTrans.PlayFadeIn(() => fadeInCompleted = true, deactivateOnComplete: false);
+            while (!fadeInCompleted) yield return null;
+        }
+        else if (timeLoopTransObj != null)
+        {
+            timeLoopTransObj.SetActive(true);
+            Animator anim = timeLoopTransObj.GetComponent<Animator>() ?? timeLoopTransObj.GetComponentInChildren<Animator>(true);
+            if (anim != null)
+            {
+                anim.Play("Fade In", -1, 0f);
+                yield return null;
+                float duration = anim.GetCurrentAnimatorStateInfo(0).length;
+                if (duration <= 0.01f) duration = 1.0f;
+                yield return new WaitForSeconds(duration);
+            }
+            else
+            {
+                yield return new WaitForSeconds(1.0f);
+            }
+        }
+        else if (_transition != null)
+        {
+            _transition.gameObject.SetActive(true);
+            bool fadeInCompleted = false;
+            _transition.PlayFadeIn(() => fadeInCompleted = true, deactivateOnComplete: false);
+            while (!fadeInCompleted) yield return null;
+        }
+
+        // 8. Tampilkan dialog Time Loop (layar sedang tertutup transisi)
+        if (timeLoopDiag != null)
+        {
+            bool dialogueFinished = false;
+            timeLoopDiag.StartDialogueSession(() => dialogueFinished = true);
+            while (!dialogueFinished) yield return null;
+        }
+        else
+        {
+            yield return new WaitForSeconds(1.0f);
+        }
+
+        // 9. Reset kondisi game saat layar MASIH tertutup penuh oleh transisi
+        ResetTimeLoopWorldState();
+
+        yield return new WaitForSeconds(0.3f);
+
+        // 10. Putar transisi Time Loop bagian Fade Out
+        if (timeLoopTrans != null)
+        {
+            bool fadeOutCompleted = false;
+            timeLoopTrans.PlayFadeOut(() => fadeOutCompleted = true);
+            while (!fadeOutCompleted) yield return null;
+        }
+        else if (timeLoopTransObj != null)
+        {
+            Animator anim = timeLoopTransObj.GetComponent<Animator>() ?? timeLoopTransObj.GetComponentInChildren<Animator>(true);
+            if (anim != null)
+            {
+                anim.Play("Fade Out", -1, 0f);
+                yield return null;
+                float duration = anim.GetCurrentAnimatorStateInfo(0).length;
+                if (duration <= 0.01f) duration = 1.0f;
+                yield return new WaitForSeconds(duration);
+            }
+            timeLoopTransObj.SetActive(false);
+        }
+        else if (_transition != null)
+        {
+            bool fadeOutCompleted = false;
+            _transition.PlayFadeOut(() => fadeOutCompleted = true);
+            while (!fadeOutCompleted) yield return null;
+        }
+
+        // 11. Aktifkan kembali kontrol player
+        SetPlayerActive(true);
+        _isTimeLoopRunning = false;
+    }
+
+    /// <summary>
+    /// Mengembalikan player ke Gerbong 2 Depan, mereset jam ke 10:00 PM,
+    /// serta mengembalikan kondisi kereta, trigger, dan musuh ke awal loop.
+    /// </summary>
+    public void ResetTimeLoopWorldState()
+    {
+        // 1. Pindahkan player kembali ke posisi awal naik kereta (Gerbong 2 depan)
+        Transform spawnPoint = null;
+        if (TriggerDoor.Instance != null)
+        {
+            spawnPoint = TriggerDoor.Instance.SpawnPosGerbong2Depan;
+        }
+
+        FindPlayerIfNeeded();
+        PlayerController player = _player;
+        if (player != null)
+        {
+            if (spawnPoint != null)
+            {
+                Vector3 targetPos = spawnPoint.position;
+                targetPos.z = player.transform.position.z;
+
+                Rigidbody2D rb = player.GetComponent<Rigidbody2D>();
+                if (rb != null)
+                {
+                    rb.position = targetPos;
+                    rb.velocity = Vector2.zero;
+                }
+                player.transform.position = targetPos;
+                Physics2D.SyncTransforms();
+            }
+
+            // Kembalikan HP player ke maksimal
+            player.ResetHealth();
+        }
+
+        // 2. Snap kamera langsung ke posisi baru player
+        CameraController cam = FindObjectOfType<CameraController>();
+        if (cam != null)
+        {
+            cam.SnapToTarget();
+        }
+
+        // 3. Kunci kembali akses atap dan kembalikan sprite gerbong ke normal
+        if (TriggerDoor.Instance != null)
+        {
+            TriggerDoor.Instance.LockRoofAccess();
+        }
+
+        if (TrainSpriteController.Instance != null)
+        {
+            TrainSpriteController.Instance.RestoreNormalSprites();
+        }
+
+        if (TriggerInteract.Instance != null)
+        {
+            TriggerInteract.Instance.SetRoofState(false);
+            TriggerInteract.Instance.ResetTriggers();
+        }
+
+        // 4. Bersihkan dan reset musuh serta aura iblis
+        if (EnemyManager.Instance != null)
+        {
+            EnemyManager.Instance.SetRoofState(false);
+            EnemyManager.Instance.ResetEnemies();
+        }
+
+        // 5. Reset status progression di GameManager
+        ResetLoopState();
+
+        // 6. Reset waktu kembali ke jam 10:00 PM dan aktifkan kembali waktu
+        if (TimeManager.Instance != null)
+        {
+            TimeManager.Instance.SetClockIconActive(true);
+            TimeManager.Instance.SetTimeTo10PM();
+            TimeManager.Instance.IsTimeRunning = true;
+        }
+    }
+
+    /// <summary>
+    /// Mereset flag status transisi dan progress loop di GameManager saat time loop berulang.
+    /// </summary>
+    public void ResetLoopState()
+    {
+        _hasAnyKloningDied = false;
+        _isClockTransitionRunning = false;
+        _isPrologueCompleteRunning = false;
+        _isScenarioTransitionRunning = false;
     }
 
     // Alias untuk kompatibilitas script lain

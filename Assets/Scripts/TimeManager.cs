@@ -6,6 +6,11 @@ public class TimeManager : MonoBehaviour
 {
     public static TimeManager Instance { get; private set; }
 
+    /// <summary>
+    /// Event yang dipanggil ketika waktu mencapai tepat jam 12 malam (00:00 / 12:00 AM) untuk memicu time loop.
+    /// </summary>
+    public static event System.Action OnMidnightReached;
+
     [Header("UI References")]
     [Tooltip("Image UI untuk ikon jam.")]
     [SerializeField] private Image _clockIcon;
@@ -36,6 +41,7 @@ public class TimeManager : MonoBehaviour
     private int _currentHour;
     private int _currentMinute;
     private float _secondTimer = 0f;
+    private bool _hasTriggeredMidnight = false;
 
     public int CurrentHour => _currentHour;
     public int CurrentMinute => _currentMinute;
@@ -67,6 +73,13 @@ public class TimeManager : MonoBehaviour
         // Pastikan ikon jam nonaktif di awal jika game dimulai dari fase prolog
         if (_hideClockIconOnStart)
         {
+            if (GameManager.Instance != null && GameManager.Instance.SkipProlog)
+            {
+                SetClockIconActive(true);
+                SetTimeTo10PM();
+                return;
+            }
+
             SetClockIconActive(false);
         }
     }
@@ -99,6 +112,22 @@ public class TimeManager : MonoBehaviour
         }
 
         UpdateTimeDisplay();
+
+        // Cek jika waktu mencapai jam 12 malam (00:00)
+        if (_currentHour == 0 && _currentMinute == 0 && !_hasTriggeredMidnight)
+        {
+            _hasTriggeredMidnight = true;
+            OnMidnightReached?.Invoke();
+
+            if (GameManager.Instance != null)
+            {
+                GameManager.Instance.TriggerTimeLoop();
+            }
+            else if (TimeLoopDialogue.Instance != null)
+            {
+                TimeLoopDialogue.Instance.StartTimeLoop();
+            }
+        }
     }
 
     /// <summary>
@@ -110,19 +139,40 @@ public class TimeManager : MonoBehaviour
         _currentHour = Mathf.Clamp(hour24, 0, 23);
         _currentMinute = Mathf.Clamp(minute, 0, 59);
         _secondTimer = 0f;
+        _hasTriggeredMidnight = false;
 
         UpdateTimeDisplay();
+
+        if (_currentHour == 0 && _currentMinute == 0)
+        {
+            _hasTriggeredMidnight = true;
+            OnMidnightReached?.Invoke();
+
+            if (GameManager.Instance != null)
+            {
+                GameManager.Instance.TriggerTimeLoop();
+            }
+            else if (TimeLoopDialogue.Instance != null)
+            {
+                TimeLoopDialogue.Instance.StartTimeLoop();
+            }
+        }
     }
 
     /// <summary>
     /// Memperbarui tampilan UI jam dengan format 12 jam (AM/PM).
+    /// Khusus tengah malam, jam tetap menampilkan 00:00 AM (bukan 12:00 AM).
     /// </summary>
     public void UpdateTimeDisplay()
     {
         if (_timeText == null) return;
 
         int displayHour = _currentHour % 12;
-        if (displayHour == 0) displayHour = 12;
+        // Jika _currentHour == 0 (tengah malam), tetap gunakan 00 AM (tidak boleh berubah jadi 12)
+        if (_currentHour != 0 && displayHour == 0)
+        {
+            displayHour = 12;
+        }
 
         string period = (_currentHour >= 12) ? "PM" : "AM";
         string formattedTime = $"{displayHour:D2}:{_currentMinute:D2} {period}";
