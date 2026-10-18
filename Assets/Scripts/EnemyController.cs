@@ -185,6 +185,7 @@ public class EnemyController : MonoBehaviour, IDamageable
             }
         }
     }
+    public EnemyType EnemyType => _enemyType;
     public int CurrentHealth => _currentHealth;
     public int MaxHealth => _maxHealth;
     public bool IsDead => _isDead;
@@ -985,6 +986,22 @@ public class EnemyController : MonoBehaviour, IDamageable
                 StartCoroutine(FallbackDeathDialogueRoutine(_deathDialogueDelay));
             }
         }
+        else if (_enemyType == EnemyType.EnemyReal)
+        {
+            // Player berhasil mengalahkan Enemy Real: matikan input player seketika & hentikan jalannya waktu
+            if (GameManager.Instance != null)
+            {
+                GameManager.Instance.OnEnemyRealDefeated();
+            }
+            else
+            {
+                GameManager gm = FindObjectOfType<GameManager>();
+                if (gm != null)
+                {
+                    gm.OnEnemyRealDefeated();
+                }
+            }
+        }
     }
 
     private IEnumerator FallbackDeathDialogueRoutine(float delay)
@@ -1007,13 +1024,48 @@ public class EnemyController : MonoBehaviour, IDamageable
 
     private IEnumerator DeathRoutine()
     {
-        // 1. Tunggu animasi death selesai diputar
-        if (_deathAnimationDuration > 0f)
+        // 1. Tunggu animasi death selesai diputar penuh
+        float deathDuration = _deathAnimationDuration;
+        if (_animController != null)
         {
-            yield return new WaitForSeconds(_deathAnimationDuration);
+            Animator anim = _animController.GetComponent<Animator>();
+            if (anim != null && anim.runtimeAnimatorController != null)
+            {
+                foreach (AnimationClip clip in anim.runtimeAnimatorController.animationClips)
+                {
+                    if (clip.name.IndexOf("Death", System.StringComparison.OrdinalIgnoreCase) >= 0)
+                    {
+                        deathDuration = Mathf.Max(deathDuration, clip.length);
+                        break;
+                    }
+                }
+            }
         }
 
-        // 2. Pastikan musuh TIDAK hilang sebelum dialog kematian selesai (hanya untuk enemy kloning yang memicu dialog)
+        if (deathDuration > 0f)
+        {
+            yield return new WaitForSeconds(deathDuration);
+        }
+
+        // 2. Khusus Enemy Real: setelah animasi death selesai diputar, mulai urutan jeda lalu aktifkan Win Panel
+        if (_enemyType == EnemyType.EnemyReal)
+        {
+            if (GameManager.Instance != null)
+            {
+                GameManager.Instance.StartWinSequence();
+            }
+            else
+            {
+                GameManager gm = FindObjectOfType<GameManager>();
+                if (gm != null)
+                {
+                    gm.StartWinSequence();
+                }
+            }
+            yield break;
+        }
+
+        // 3. Pastikan musuh TIDAK hilang sebelum dialog kematian selesai (hanya untuk enemy kloning yang memicu dialog)
         if (_triggerDeathDialogue && _enemyType != EnemyType.EnemyReal)
         {
             // Tunggu sampai dialog kematian benar-benar selesai dibaca
@@ -1030,7 +1082,7 @@ public class EnemyController : MonoBehaviour, IDamageable
         }
         else
         {
-            // Jika Enemy Real atau musuh tanpa dialog kematian, gunakan jeda default
+            // Jika musuh tanpa dialog kematian, gunakan jeda default
             if (_destroyAfterDeathDelay > 0f)
             {
                 yield return new WaitForSeconds(_destroyAfterDeathDelay);

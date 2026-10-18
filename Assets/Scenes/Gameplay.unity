@@ -839,6 +839,81 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 4251430601941019475, guid: f8505578d9f12af4e906f9962e78f396, type: 3}
   m_PrefabInstance: {fileID: 94186400}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &220676508
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 220676509}
+  - component: {fileID: 220676511}
+  - component: {fileID: 220676510}
+  m_Layer: 5
+  m_Name: Win
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 0
+--- !u!224 &220676509
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 220676508}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1517538174}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 1, y: 1}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &220676510
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 220676508}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  m_Material: {fileID: 0}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_RaycastTarget: 1
+  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
+  m_Maskable: 1
+  m_OnCullStateChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  m_Sprite: {fileID: 21300000, guid: 0542eae23014f2747905a0d9e393086e, type: 3}
+  m_Type: 0
+  m_PreserveAspect: 0
+  m_FillCenter: 1
+  m_FillMethod: 4
+  m_FillAmount: 1
+  m_FillClockwise: 1
+  m_FillOrigin: 0
+  m_UseSpriteMesh: 0
+  m_PixelsPerUnitMultiplier: 1
+--- !u!222 &220676511
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 220676508}
+  m_CullTransparentMesh: 1
 --- !u!1 &227173653
 GameObject:
   m_ObjectHideFlags: 0
@@ -2828,10 +2903,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d96b6c241546d0940989499dcc7d6e49, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  _skipProlog: 1
+  _skipProlog: 0
   _prologueObject: {fileID: 313036707}
   _transition: {fileID: 1013760262}
   _dialoguePanel: {fileID: 1083436377}
+  _winPanel: {fileID: 220676508}
+  _winPanelDelay: 2
   _player: {fileID: 1868153204}
 --- !u!4 &783534074
 Transform:
@@ -3258,6 +3335,81 @@ CanvasRenderer:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 882707905}
+  m_CullTransparentMesh: 1
+--- !u!1 &917603224
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 917603225}
+  - component: {fileID: 917603227}
+  - component: {fileID: 917603226}
+  m_Layer: 5
+  m_Name: jam 10
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &917603225
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 917603224}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1986244540}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchoredPosition: {x: -462, y: 0}
+  m_SizeDelta: {x: 1029, y: 850}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &917603226
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 917603224}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  m_Material: {fileID: 0}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_RaycastTarget: 1
+  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
+  m_Maskable: 1
+  m_OnCullStateChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  m_Sprite: {fileID: 21300000, guid: 76b77b108abfca543aa53437230cf631, type: 3}
+  m_Type: 0
+  m_PreserveAspect: 0
+  m_FillCenter: 1
+  m_FillMethod: 4
+  m_FillAmount: 1
+  m_FillClockwise: 1
+  m_FillOrigin: 0
+  m_UseSpriteMesh: 0
+  m_PixelsPerUnitMultiplier: 1
+--- !u!222 &917603227
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 917603224}
   m_CullTransparentMesh: 1
 --- !u!1 &920162881
 GameObject:
@@ -3792,6 +3944,81 @@ MonoBehaviour:
   _animator: {fileID: 1013760259}
   _fadeInStateName: Fade In
   _fadeOutStateName: Fade Out
+--- !u!1 &1050392325
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1050392326}
+  - component: {fileID: 1050392328}
+  - component: {fileID: 1050392327}
+  m_Layer: 5
+  m_Name: GameOver
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 0
+--- !u!224 &1050392326
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1050392325}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1517538174}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 1, y: 1}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &1050392327
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1050392325}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  m_Material: {fileID: 0}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_RaycastTarget: 1
+  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
+  m_Maskable: 1
+  m_OnCullStateChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  m_Sprite: {fileID: 21300000, guid: 4074862db861e214c90ed7262cc888fa, type: 3}
+  m_Type: 0
+  m_PreserveAspect: 0
+  m_FillCenter: 1
+  m_FillMethod: 4
+  m_FillAmount: 1
+  m_FillClockwise: 1
+  m_FillOrigin: 0
+  m_UseSpriteMesh: 0
+  m_PixelsPerUnitMultiplier: 1
+--- !u!222 &1050392328
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1050392325}
+  m_CullTransparentMesh: 1
 --- !u!1 &1055149775
 GameObject:
   m_ObjectHideFlags: 0
@@ -5582,13 +5809,15 @@ RectTransform:
   m_LocalScale: {x: 0, y: 0, z: 0}
   m_ConstrainProportionsScale: 0
   m_Children:
+  - {fileID: 104312680}
   - {fileID: 313036708}
   - {fileID: 1083436378}
   - {fileID: 1986244540}
-  - {fileID: 104312680}
   - {fileID: 406605571}
   - {fileID: 1013760258}
   - {fileID: 1501270613}
+  - {fileID: 1050392326}
+  - {fileID: 220676509}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
@@ -5596,6 +5825,81 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0, y: 0}
+--- !u!1 &1525936010
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1525936011}
+  - component: {fileID: 1525936013}
+  - component: {fileID: 1525936012}
+  m_Layer: 5
+  m_Name: Iblis
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &1525936011
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1525936010}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1986244540}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchoredPosition: {x: 549, y: 81}
+  m_SizeDelta: {x: 822, y: 754.476}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &1525936012
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1525936010}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  m_Material: {fileID: 0}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_RaycastTarget: 1
+  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
+  m_Maskable: 1
+  m_OnCullStateChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  m_Sprite: {fileID: 21300000, guid: 9bd3f3e9f3c822b4191f9c7c1c4db3e4, type: 3}
+  m_Type: 0
+  m_PreserveAspect: 0
+  m_FillCenter: 1
+  m_FillMethod: 4
+  m_FillAmount: 1
+  m_FillClockwise: 1
+  m_FillOrigin: 0
+  m_UseSpriteMesh: 0
+  m_PixelsPerUnitMultiplier: 1
+--- !u!222 &1525936013
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1525936010}
+  m_CullTransparentMesh: 1
 --- !u!1 &1560449725
 GameObject:
   m_ObjectHideFlags: 0
@@ -7141,6 +7445,8 @@ RectTransform:
   - {fileID: 1109318833}
   - {fileID: 920162882}
   - {fileID: 1172302668}
+  - {fileID: 917603225}
+  - {fileID: 1525936011}
   - {fileID: 1684212913}
   m_Father: {fileID: 1517538174}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -7170,7 +7476,18 @@ MonoBehaviour:
   _yumoMarahImage: {fileID: 1109318834}
   _yumoPanikImage: {fileID: 920162883}
   _yumoSenangImage: {fileID: 1172302669}
-  _kurotsukiImage: {fileID: 0}
+  _kurotsukiImage: {fileID: 1525936012}
+  _jamTanganAntikImage: {fileID: 917603226}
+  _jamTanganAntikJam12Sprite: {fileID: 21300000, guid: ead00590fc923da4989ad15c72a95749, type: 3}
+  _jamTanganAntikJam10Sprite: {fileID: 21300000, guid: 76b77b108abfca543aa53437230cf631, type: 3}
+  _gameOverPanel: {fileID: 1050392325}
+  _gameOverImageRenderer: {fileID: 1050392327}
+  _gameOverSprites:
+  - {fileID: 21300000, guid: 4074862db861e214c90ed7262cc888fa, type: 3}
+  - {fileID: 21300000, guid: 10f60721f7d09314eb2bce178576f92c, type: 3}
+  - {fileID: 21300000, guid: a55f9a3a248df6547a2df6fc113c33d3, type: 3}
+  _gameOverImageDuration: 3
+  _gameOverFadeDuration: 0.5
   _dialogBackground: {fileID: 73105387}
   _timeLoopDialogLines:
   - Speaker: 2
@@ -7179,6 +7496,25 @@ MonoBehaviour:
     Text: Waktumu sudah habis, Yumo. Seluruh kereta ini sudah menjadi milikku!
   - Speaker: 2
     Text: Sialan... tubuhku... ditarik kembali?!
+  _dialogResetTimeLines:
+  - Speaker: 7
+    Text: ...Jam tangan antik ini bergetar hebat dan jarumnya mulai berputar mundur!
+  - Speaker: 2
+    Text: Kenapa inii??...
+  _dialogSpawnUlangLines:
+  - Speaker: 6
+    Text: ...Jarum jam tangan antik kini menunjuk tepat ke pukul 10:00 malam.
+  - Speaker: 2
+    Text: Hah?! Aku kembali lagi ke gerbong 2... dan waktunya benar-benar kembali
+      ke jam 10 malam?!
+  - Speaker: 0
+    Text: Apakah waktu terulang kembali??
+  - Speaker: 0
+    Text: (Waktu terakhir sebelum ini terjadi adalah jam 12 malam, apakah pada saat
+      itu si iblis sudah berhasil menguasai kereta ini??..)
+  - Speaker: 0
+    Text: Berarti aku harus mencari cara lain agar tidak terkena sihir tidur dan
+      membunuh iblis itu sebelum jam 12 malam...
   _typingSpeed: 0.03
   _spawnPosGerbong2Depan: {fileID: 2034634204}
 --- !u!1 &1995608514

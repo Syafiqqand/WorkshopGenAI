@@ -24,7 +24,10 @@ public class Dialogue : MonoBehaviour
         YumoMarah,
         YumoPanik,
         YumoSenang,
-        Kurotsuki
+        Kurotsuki,
+        JamTanganAntik,
+        JamTanganAntikJam10,
+        JamTanganAntikJam12
     }
 
     [System.Serializable]

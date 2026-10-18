@@ -1,5 +1,7 @@
 using System.Collections;
 using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
 
 public class GameManager : MonoBehaviour
 {
@@ -25,6 +27,24 @@ public class GameManager : MonoBehaviour
     [Header("Panel Dialog")]
     [Tooltip("GameObject panel UI untuk seluruh dialog skenario (Duduk, Toilet, dll).")]
     [SerializeField] private GameObject _dialoguePanel;
+
+    [Header("Win Panel")]
+    [Tooltip("GameObject Panel Win yang berada di hirarki (berisi Image dan Animator dengan animasi Fade In).")]
+    [SerializeField] private GameObject _winPanel;
+
+    [Tooltip("Jeda waktu sebelum panel Win muncul setelah Enemy Real kalah (detik). Selama jeda ini, input player sudah mati.")]
+    [SerializeField] private float _winPanelDelay = 2.0f;
+
+    [Tooltip("Durasi panel Win aktif sebelum transisi fade out dan kembali ke Main Menu (detik).")]
+    [SerializeField] private float _winDisplayDuration = 3.0f;
+
+    [Tooltip("Nama scene Main Menu yang akan dimuat setelah kemenangan.")]
+    [SerializeField] private string _mainMenuSceneName = "MainMenu";
+
+    public GameObject WinPanel => _winPanel;
+    public float WinPanelDelay => _winPanelDelay;
+    public float WinDisplayDuration => _winDisplayDuration;
+    public string MainMenuSceneName => _mainMenuSceneName;
 
     [Header("Player Reference")]
     [Tooltip("Referensi ke PlayerController. Jika kosong, akan otomatis dicari di scene.")]
@@ -643,16 +663,18 @@ public class GameManager : MonoBehaviour
 
     private IEnumerator TimeLoopSequenceRoutine()
     {
-        // 1. Hentikan jalannya waktu
+        // =========================================================================
+        // LANGKAH 1: Jam 00:00 AM -> Input player dan AI enemy mati seketika
+        // (apapun yang sedang dilakukan player atau musuh, dialog biasa langsung terhenti)
+        // =========================================================================
         if (TimeManager.Instance != null)
         {
             TimeManager.Instance.IsTimeRunning = false;
         }
 
-        // 2. Matikan kontrol player dan input gameplay secara instan
         SetPlayerActive(false);
 
-        // 3. Hentikan paksa seluruh dialog reguler yang mungkin sedang terbuka
+        // Hentikan paksa seluruh dialog reguler
         Dialogue[] activeDialogues = FindObjectsOfType<Dialogue>(true);
         for (int i = 0; i < activeDialogues.Length; i++)
         {
@@ -662,10 +684,41 @@ public class GameManager : MonoBehaviour
             }
         }
 
-        // 4. Cari komponen TimeLoopDialogue (bahkan jika GameObject-nya nonaktif di scene)
-        TimeLoopDialogue timeLoopDiag = TimeLoopDialogue.Instance ?? FindObjectOfType<TimeLoopDialogue>(true);
+        // Matikan AI serta hentikan seluruh musuh di scene
+        EnemyController[] enemies = FindObjectsOfType<EnemyController>();
+        for (int i = 0; i < enemies.Length; i++)
+        {
+            if (enemies[i] != null)
+            {
+                enemies[i].StopAllCoroutines();
+                enemies[i].SetAIActive(false);
+            }
+        }
 
-        // Cari GameObject Transisi khusus Time Loop (GameObject "Lose (Time Loop)")
+        // Cari komponen TimeLoopDialogue (aktifkan jika sebelumnya dinonaktifkan di hierarki)
+        TimeLoopDialogue timeLoopDiag = TimeLoopDialogue.Instance ?? FindObjectOfType<TimeLoopDialogue>(true);
+        if (timeLoopDiag != null)
+        {
+            timeLoopDiag.gameObject.SetActive(true);
+        }
+
+        // Cari Transisi Biasa (Bukan transisi Time Loop)
+        FindTransitionIfNeeded();
+        Transition regularTrans = _transition;
+        if (regularTrans == null)
+        {
+            Transition[] allTrans = FindObjectsOfType<Transition>(true);
+            for (int i = 0; i < allTrans.Length; i++)
+            {
+                if (allTrans[i] != null && allTrans[i].gameObject.name != "Lose (Time Loop)")
+                {
+                    regularTrans = allTrans[i];
+                    break;
+                }
+            }
+        }
+
+        // Cari Transisi Khusus Time Loop (GameObject "Lose (Time Loop)")
         GameObject timeLoopTransObj = null;
         Transition timeLoopTrans = null;
 
@@ -676,7 +729,6 @@ public class GameManager : MonoBehaviour
 
         if (timeLoopTransObj == null)
         {
-            // Fallback cari GameObject bernama "Lose (Time Loop)" di scene
             GameObject[] allObjects = Resources.FindObjectsOfTypeAll<GameObject>();
             for (int i = 0; i < allObjects.Length; i++)
             {
@@ -690,46 +742,84 @@ public class GameManager : MonoBehaviour
 
         if (timeLoopTransObj != null)
         {
-            timeLoopTrans = timeLoopTransObj.GetComponent<Transition>();
-            if (timeLoopTrans == null)
-            {
-                timeLoopTrans = timeLoopTransObj.GetComponentInChildren<Transition>(true);
-            }
+            timeLoopTrans = timeLoopTransObj.GetComponent<Transition>() ?? timeLoopTransObj.GetComponentInChildren<Transition>(true);
         }
 
-        // 5. Matikan transisi reguler lain agar tidak tumpang tindih
-        Transition[] allTransitions = FindObjectsOfType<Transition>(true);
-        for (int i = 0; i < allTransitions.Length; i++)
+        // =========================================================================
+        // LANGKAH 2: Transisi biasa (Fade In saja dan stay di frame terakhir Fade In)
+        // =========================================================================
+        if (regularTrans != null)
         {
-            if (allTransitions[i] != null && (timeLoopTransObj == null || allTransitions[i].gameObject != timeLoopTransObj))
-            {
-                allTransitions[i].StopAllCoroutines();
-                allTransitions[i].gameObject.SetActive(false);
-            }
+            regularTrans.gameObject.SetActive(true);
+            bool regFadeInDone = false;
+            regularTrans.PlayFadeIn(() => regFadeInDone = true, deactivateOnComplete: false);
+            while (!regFadeInDone) yield return null;
         }
-
-        // 6. Matikan AI serta hentikan seluruh musuh di scene
-        EnemyController[] enemies = FindObjectsOfType<EnemyController>();
-        for (int i = 0; i < enemies.Length; i++)
+        else
         {
-            if (enemies[i] != null)
-            {
-                enemies[i].StopAllCoroutines();
-                enemies[i].SetAIActive(false);
-            }
+            yield return new WaitForSeconds(0.5f);
         }
 
-        // 7. Putar transisi khusus Time Loop bagian Fade In (stay di frame terakhir / layar tertutup)
+        // =========================================================================
+        // LANGKAH 3: Dialog Time Loop Bagian 1 (di atas layar transisi biasa)
+        // =========================================================================
+        if (timeLoopDiag != null)
+        {
+            bool firstDialogDone = false;
+            timeLoopDiag.StartFirstDialogueSession(() => firstDialogDone = true);
+            while (!firstDialogDone) yield return null;
+        }
+        else
+        {
+            yield return new WaitForSeconds(1.0f);
+        }
+
+        // =========================================================================
+        // LANGKAH 4: Urutan gambar Game Over (1 per 1, 3 detik per gambar, animasi fade in fade out alpha)
+        // Seluruh input player nonaktif dan gambar berjalan otomatis sampai selesai.
+        // Panel dialog time loop dimatikan agar bersih dan tidak menimpa gambar.
+        // =========================================================================
+        yield return StartCoroutine(PlayGameOverSequenceRoutine(timeLoopDiag));
+
+        // Matikan transisi biasa (karena transisi time loop yang akan menutupi layar)
+        if (regularTrans != null)
+        {
+            regularTrans.gameObject.SetActive(false);
+        }
+
+        // =========================================================================
+        // LANGKAH 5: Transisi Time Loop langsung aktif di atas Game Over
+        // Gambar Game Over terakhir baru dinonaktifkan di tengah-tengah transisi Fade In dimainkan
+        // =========================================================================
         if (timeLoopTrans != null)
         {
             timeLoopTrans.gameObject.SetActive(true);
-            bool fadeInCompleted = false;
-            timeLoopTrans.PlayFadeIn(() => fadeInCompleted = true, deactivateOnComplete: false);
-            while (!fadeInCompleted) yield return null;
+            timeLoopTrans.transform.SetAsLastSibling();
+
+            bool timeLoopFadeInDone = false;
+            timeLoopTrans.PlayFadeIn(() =>
+            {
+                timeLoopFadeInDone = true;
+                if (timeLoopDiag != null) timeLoopDiag.DeactivateAllGameOverImages();
+            }, deactivateOnComplete: false);
+
+            // Tunggu hingga di tengah-tengah transisi dimainkan (sekitar 0.4 detik)
+            yield return new WaitForSeconds(0.4f);
+
+            // Nonaktifkan gambar Game Over di tengah-tengah transisi
+            if (timeLoopDiag != null)
+            {
+                timeLoopDiag.DeactivateAllGameOverImages();
+            }
+
+            // Tunggu sampai Fade In selesai penuh dan stay di frame terakhir
+            while (!timeLoopFadeInDone) yield return null;
         }
         else if (timeLoopTransObj != null)
         {
             timeLoopTransObj.SetActive(true);
+            timeLoopTransObj.transform.SetAsLastSibling();
+
             Animator anim = timeLoopTransObj.GetComponent<Animator>() ?? timeLoopTransObj.GetComponentInChildren<Animator>(true);
             if (anim != null)
             {
@@ -737,44 +827,58 @@ public class GameManager : MonoBehaviour
                 yield return null;
                 float duration = anim.GetCurrentAnimatorStateInfo(0).length;
                 if (duration <= 0.01f) duration = 1.0f;
-                yield return new WaitForSeconds(duration);
+
+                // Tunggu hingga setengah durasi transisi
+                yield return new WaitForSeconds(duration * 0.5f);
+
+                // Nonaktifkan gambar Game Over di tengah-tengah transisi
+                if (timeLoopDiag != null)
+                {
+                    timeLoopDiag.DeactivateAllGameOverImages();
+                }
+
+                // Tunggu sisa durasi transisi
+                yield return new WaitForSeconds(duration * 0.5f);
             }
             else
             {
-                yield return new WaitForSeconds(1.0f);
+                yield return new WaitForSeconds(0.5f);
+                if (timeLoopDiag != null) timeLoopDiag.DeactivateAllGameOverImages();
+                yield return new WaitForSeconds(0.5f);
             }
         }
-        else if (_transition != null)
+        else
         {
-            _transition.gameObject.SetActive(true);
-            bool fadeInCompleted = false;
-            _transition.PlayFadeIn(() => fadeInCompleted = true, deactivateOnComplete: false);
-            while (!fadeInCompleted) yield return null;
+            yield return new WaitForSeconds(0.5f);
+            if (timeLoopDiag != null) timeLoopDiag.DeactivateAllGameOverImages();
         }
 
-        // 8. Tampilkan dialog Time Loop (layar sedang tertutup transisi)
+        // =========================================================================
+        // LANGKAH 6: Dialog lagi ("Dialog Reset Time" di script TimeLoopDialogue)
+        // Pada saat ini juga ubah jam ke 10:00 PM dan reset world ke kondisi awal tanpa prolog
+        // =========================================================================
+        ResetTimeLoopWorldState(keepTimePaused: true);
+
         if (timeLoopDiag != null)
         {
-            bool dialogueFinished = false;
-            timeLoopDiag.StartDialogueSession(() => dialogueFinished = true);
-            while (!dialogueFinished) yield return null;
+            bool resetDialogDone = false;
+            timeLoopDiag.StartResetTimeDialogueSession(() => resetDialogDone = true);
+            while (!resetDialogDone) yield return null;
         }
         else
         {
             yield return new WaitForSeconds(1.0f);
         }
 
-        // 9. Reset kondisi game saat layar MASIH tertutup penuh oleh transisi
-        ResetTimeLoopWorldState();
-
-        yield return new WaitForSeconds(0.3f);
-
-        // 10. Putar transisi Time Loop bagian Fade Out
+        // =========================================================================
+        // LANGKAH 7: Mainkan animasi transisi Time Loop Fade Out
+        // Player sudah reset semua stat & spawn di Gerbong 2 Depan untuk mengulang game
+        // =========================================================================
         if (timeLoopTrans != null)
         {
-            bool fadeOutCompleted = false;
-            timeLoopTrans.PlayFadeOut(() => fadeOutCompleted = true);
-            while (!fadeOutCompleted) yield return null;
+            bool timeLoopFadeOutDone = false;
+            timeLoopTrans.PlayFadeOut(() => timeLoopFadeOutDone = true);
+            while (!timeLoopFadeOutDone) yield return null;
         }
         else if (timeLoopTransObj != null)
         {
@@ -789,23 +893,38 @@ public class GameManager : MonoBehaviour
             }
             timeLoopTransObj.SetActive(false);
         }
-        else if (_transition != null)
+
+        // =========================================================================
+        // LANGKAH 8: Dialog Spawn Ulang saat player sudah spawn ulang di pos gerbong 2 depan
+        // =========================================================================
+        if (timeLoopDiag != null && timeLoopDiag.HasSpawnUlangDialogue())
         {
-            bool fadeOutCompleted = false;
-            _transition.PlayFadeOut(() => fadeOutCompleted = true);
-            while (!fadeOutCompleted) yield return null;
+            bool spawnUlangDone = false;
+            timeLoopDiag.StartSpawnUlangDialogueSession(() => spawnUlangDone = true);
+            while (!spawnUlangDone) yield return null;
         }
 
-        // 11. Aktifkan kembali kontrol player
+        // Waktu mulai berjalan kembali dari jam 10:00 PM
+        if (TimeManager.Instance != null)
+        {
+            TimeManager.Instance.IsTimeRunning = true;
+        }
+
+        // Aktifkan kembali kontrol player
         SetPlayerActive(true);
         _isTimeLoopRunning = false;
+
+        if (timeLoopDiag != null)
+        {
+            timeLoopDiag.gameObject.SetActive(false);
+        }
     }
 
     /// <summary>
     /// Mengembalikan player ke Gerbong 2 Depan, mereset jam ke 10:00 PM,
     /// serta mengembalikan kondisi kereta, trigger, dan musuh ke awal loop.
     /// </summary>
-    public void ResetTimeLoopWorldState()
+    public void ResetTimeLoopWorldState(bool keepTimePaused = false)
     {
         // 1. Pindahkan player kembali ke posisi awal naik kereta (Gerbong 2 depan)
         Transform spawnPoint = null;
@@ -871,12 +990,12 @@ public class GameManager : MonoBehaviour
         // 5. Reset status progression di GameManager
         ResetLoopState();
 
-        // 6. Reset waktu kembali ke jam 10:00 PM dan aktifkan kembali waktu
+        // 6. Reset waktu kembali ke jam 10:00 PM
         if (TimeManager.Instance != null)
         {
             TimeManager.Instance.SetClockIconActive(true);
             TimeManager.Instance.SetTimeTo10PM();
-            TimeManager.Instance.IsTimeRunning = true;
+            TimeManager.Instance.IsTimeRunning = !keepTimePaused;
         }
     }
 
@@ -939,4 +1058,292 @@ public class GameManager : MonoBehaviour
             _transition = FindObjectOfType<Transition>(true);
         }
     }
+
+    /// <summary>
+    /// Memutar urutan gambar-gambar Game Over (satu per satu dengan durasi 3 detik dan fade in fade out alpha).
+    /// Panel dialog time loop dinonaktifkan sepenuhnya agar tidak menimpa gambar.
+    /// Input player dinonaktifkan selama gambar berlangsung.
+    /// </summary>
+    private IEnumerator PlayGameOverSequenceRoutine(TimeLoopDialogue timeLoopDiag)
+    {
+        // 1. Matikan input player
+        SetPlayerActive(false);
+        if (GameInput.Instance != null)
+        {
+            GameInput.Instance.SetInputActive(false);
+        }
+
+        // 2. Matikan panel dialog time loop dan panel dialog umum agar layar bersih dan tidak menimpa gambar
+        if (timeLoopDiag != null)
+        {
+            timeLoopDiag.DeactivateDialoguePanel();
+        }
+
+        if (_dialoguePanel != null)
+        {
+            _dialoguePanel.SetActive(false);
+        }
+
+        GameObject goPanel = (timeLoopDiag != null) ? timeLoopDiag.GameOverPanel : null;
+        if (goPanel == null)
+        {
+            yield return new WaitForSeconds(1.0f);
+            yield break;
+        }
+
+        goPanel.SetActive(true);
+        goPanel.transform.SetAsLastSibling();
+
+        Image imgRenderer = (timeLoopDiag != null) ? timeLoopDiag.GameOverImageRenderer : null;
+        if (imgRenderer == null)
+        {
+            imgRenderer = goPanel.GetComponent<Image>() ?? goPanel.GetComponentInChildren<Image>(true);
+        }
+
+        CanvasGroup cg = EnsureCanvasGroup(goPanel);
+        Sprite[] sprites = (timeLoopDiag != null) ? timeLoopDiag.GameOverSprites : null;
+        float imgDuration = 3f;
+        float fadeDuration = 0.5f;
+
+        if (sprites == null || sprites.Length == 0)
+        {
+            if (cg != null) cg.alpha = 0f;
+            yield return StartCoroutine(FadeCanvasGroupRoutine(cg, 0f, 1f, fadeDuration));
+            yield return new WaitForSeconds(imgDuration);
+            yield break;
+        }
+
+        if (cg != null) cg.alpha = 0f;
+        for (int i = 0; i < sprites.Length; i++)
+        {
+            Sprite s = sprites[i];
+            if (s == null) continue;
+
+            if (imgRenderer != null)
+            {
+                imgRenderer.sprite = s;
+                imgRenderer.enabled = true;
+            }
+
+            // Fade In alpha 0 -> 1
+            yield return StartCoroutine(FadeCanvasGroupRoutine(cg, 0f, 1f, fadeDuration));
+
+            // Durasi tampil per gambar (3 detik)
+            yield return new WaitForSeconds(imgDuration);
+
+            // Fade Out jika bukan gambar terakhir
+            if (i < sprites.Length - 1)
+            {
+                yield return StartCoroutine(FadeCanvasGroupRoutine(cg, 1f, 0f, fadeDuration));
+            }
+            // Gambar terakhir sengaja dibiarkan di alpha 1 agar transisi Time Loop Fade In menutup di atasnya
+        }
+    }
+
+    /// <summary>
+    /// Dipanggil seketika saat Enemy Real HP mencapai 0.
+    /// Mematikan seluruh input player secara instan dan menghentikan jalannya waktu.
+    /// Animasi kematian Enemy Real dibiarkan bermain hingga selesai sebelum alur Win dimulai.
+    /// </summary>
+    public void OnEnemyRealDefeated()
+    {
+        // 1. Matikan seluruh kontrol dan input player seketika saat enemy real kalah
+        SetPlayerActive(false);
+        if (GameInput.Instance != null)
+        {
+            GameInput.Instance.SetInputActive(false);
+        }
+
+        // 2. Hentikan jalannya waktu
+        if (TimeManager.Instance != null)
+        {
+            TimeManager.Instance.IsTimeRunning = false;
+        }
+
+        // 3. Hentikan AI musuh-musuh lain (kloningan) jika masih ada di scene
+        EnemyController[] enemies = FindObjectsOfType<EnemyController>();
+        for (int i = 0; i < enemies.Length; i++)
+        {
+            if (enemies[i] != null && enemies[i].EnemyType != EnemyType.EnemyReal)
+            {
+                enemies[i].StopAllCoroutines();
+                enemies[i].SetAIActive(false);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Memulai jeda sebelum memunculkan Panel Win dengan animasi Fade In.
+    /// Dipanggil setelah animasi kematian Enemy Real selesai dimainkan.
+    /// </summary>
+    public void StartWinSequence()
+    {
+        StartWinSequence(_winPanelDelay);
+    }
+
+    /// <summary>
+    /// Memulai jeda sebelum memunculkan Panel Win dengan durasi jeda kustom (detik).
+    /// </summary>
+    public void StartWinSequence(float delay)
+    {
+        StartCoroutine(WinSequenceRoutine(delay));
+    }
+
+    /// <summary>
+    /// Mengaktifkan panel Win dengan jeda (default 2 detik sesuai setting).
+    /// </summary>
+    public void TriggerWin() => StartWinSequence();
+
+    /// <summary>
+    /// Mengaktifkan panel Win dengan jeda kustom.
+    /// </summary>
+    public void TriggerWin(float delay) => StartWinSequence(delay);
+
+    private IEnumerator WinSequenceRoutine(float delay)
+    {
+        // Pastikan input player tetap nonaktif selama jeda
+        SetPlayerActive(false);
+        if (GameInput.Instance != null)
+        {
+            GameInput.Instance.SetInputActive(false);
+        }
+
+        // Jeda waktu (default 2 detik) setelah animasi death musuh selesai
+        if (delay > 0f)
+        {
+            yield return new WaitForSeconds(delay);
+        }
+
+        // Pastikan input player tetap nonaktif saat panel Win tampil
+        SetPlayerActive(false);
+        if (GameInput.Instance != null)
+        {
+            GameInput.Instance.SetInputActive(false);
+        }
+
+        // Aktifkan GameObject Panel Win dan berikan efek Fade In
+        if (_winPanel != null)
+        {
+            _winPanel.SetActive(true);
+            _winPanel.transform.SetAsLastSibling();
+
+            CanvasGroup cg = EnsureCanvasGroup(_winPanel);
+            if (cg != null)
+            {
+                cg.alpha = 0f;
+            }
+
+            Animator anim = _winPanel.GetComponent<Animator>() ?? _winPanel.GetComponentInChildren<Animator>(true);
+            if (anim != null)
+            {
+                if (anim.HasState(0, Animator.StringToHash("Fade In")))
+                {
+                    anim.Play("Fade In", -1, 0f);
+                }
+                else if (anim.HasState(0, Animator.StringToHash("FadeIn")))
+                {
+                    anim.Play("FadeIn", -1, 0f);
+                }
+                else
+                {
+                    anim.enabled = true;
+                }
+            }
+
+            // Animasi Fade In halus (alpha 0 -> 1) selama 0.8 detik (tetap stay di frame terakhir)
+            if (cg != null)
+            {
+                yield return StartCoroutine(FadeCanvasGroupRoutine(cg, 0f, 1f, 0.8f));
+            }
+
+            // Durasi 3 detik saat panel Win aktif
+            if (_winDisplayDuration > 0f)
+            {
+                yield return new WaitForSeconds(_winDisplayDuration);
+            }
+
+            // Transisi Fade Out sebelum kembali ke Main Menu
+            if (_transition != null)
+            {
+                _transition.gameObject.SetActive(true);
+                _transition.transform.SetAsLastSibling();
+
+                if (cg != null)
+                {
+                    StartCoroutine(FadeCanvasGroupRoutine(cg, 1f, 0f, 0.8f));
+                }
+
+                bool transDone = false;
+                _transition.PlayFadeIn(() => transDone = true, deactivateOnComplete: false);
+                while (!transDone) yield return null;
+            }
+            else
+            {
+                if (anim != null && (anim.HasState(0, Animator.StringToHash("Fade Out")) || anim.HasState(0, Animator.StringToHash("FadeOut"))))
+                {
+                    anim.Play("Fade Out", -1, 0f);
+                }
+
+                if (cg != null)
+                {
+                    yield return StartCoroutine(FadeCanvasGroupRoutine(cg, 1f, 0f, 0.8f));
+                }
+                else
+                {
+                    yield return new WaitForSeconds(0.8f);
+                }
+            }
+
+            // Kembali ke scene Main Menu
+            if (!string.IsNullOrEmpty(_mainMenuSceneName))
+            {
+                SceneManager.LoadScene(_mainMenuSceneName);
+            }
+        }
+        else
+        {
+            yield return new WaitForSeconds(_winDisplayDuration);
+            if (!string.IsNullOrEmpty(_mainMenuSceneName))
+            {
+                SceneManager.LoadScene(_mainMenuSceneName);
+            }
+        }
+    }
+
+    private CanvasGroup EnsureCanvasGroup(GameObject obj)
+    {
+        if (obj == null) return null;
+        CanvasGroup cg = obj.GetComponent<CanvasGroup>();
+        if (cg == null)
+        {
+            cg = obj.AddComponent<CanvasGroup>();
+        }
+        return cg;
+    }
+
+    private IEnumerator FadeCanvasGroupRoutine(CanvasGroup cg, float startAlpha, float endAlpha, float duration)
+    {
+        if (cg == null) yield break;
+
+        if (duration <= 0f)
+        {
+            cg.alpha = endAlpha;
+            yield break;
+        }
+
+        cg.alpha = startAlpha;
+        float elapsed = 0f;
+        while (elapsed < duration)
+        {
+            elapsed += Time.deltaTime;
+            cg.alpha = Mathf.Lerp(startAlpha, endAlpha, elapsed / duration);
+            yield return null;
+        }
+        cg.alpha = endAlpha;
+    }
+
+    /// <summary>
+    /// Alias untuk memicu panel Win.
+    /// </summary>
+    public void ShowWinPanel() => StartWinSequence();
 }
