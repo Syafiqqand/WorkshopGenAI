@@ -83,26 +83,35 @@ public class TimeLoopDialogue : MonoBehaviour
     [Tooltip("Daftar dialog khusus saat waktu mencapai jam 12 malam (00:00) / Time Loop terjadi (sebelum Game Over).")]
     [SerializeField] private Dialogue.DialogueLine[] _timeLoopDialogLines = new Dialogue.DialogueLine[]
     {
-        new Dialogue.DialogueLine { Speaker = Dialogue.Speaker.YumoPanik, Text = "Hah?! Keretanya... seluruh gerbong mulai lenyap tertelan kegelapan?!" },
-        new Dialogue.DialogueLine { Speaker = Dialogue.Speaker.Kurotsuki, Text = "Waktumu sudah habis, Yumo. Seluruh kereta ini sudah menjadi milikku!" },
-        new Dialogue.DialogueLine { Speaker = Dialogue.Speaker.YumoPanik, Text = "Sialan... tubuhku... ditarik kembali?!" }
+        new Dialogue.DialogueLine { Speaker = Dialogue.Speaker.JamTanganAntikJam12, Text = "Jarumnya... tepat di angka dua belas." },
+        new Dialogue.DialogueLine { Speaker = Dialogue.Speaker.YumoPanik, Text = "Apa yang terjadi?! Kegelapan merambat ke seluruh gerbong!" },
+        new Dialogue.DialogueLine { Speaker = Dialogue.Speaker.Kurotsuki, Text = "Terlambat, Yumo. Tengah malam telah tiba. Kereta ini akhirnya menjadi milikku sepenuhnya!" },
+        new Dialogue.DialogueLine { Speaker = Dialogue.Speaker.YumoPanik, Text = "Tidak! Para penumpang... aku gagal menyelamatkan mereka!" },
+        new Dialogue.DialogueLine { Speaker = Dialogue.Speaker.Kurotsuki, Text = "Mereka akan lenyap bersama kereta ini. Dan kau tak akan mampu menghentikannya." },
+        new Dialogue.DialogueLine { Speaker = Dialogue.Speaker.YumoPanik, Text = "Aku... tak bisa bergerak... semuanya menjadi gelap...!" }
     };
 
     [Header("Dialog Reset Time")]
     [Tooltip("Daftar dialog saat waktu di-reset ke jam 10:00 PM (setelah Game Over).")]
     [SerializeField] private Dialogue.DialogueLine[] _dialogResetTimeLines = new Dialogue.DialogueLine[]
     {
-        new Dialogue.DialogueLine { Speaker = Dialogue.Speaker.JamTanganAntikJam12, Text = "...Jam tangan antik ini bergetar hebat dan jarumnya mulai berputar mundur!" },
-        new Dialogue.DialogueLine { Speaker = Dialogue.Speaker.YumoPanik, Text = "Hah?! Waktu... kembali ke jam 10 malam?!" }
+        new Dialogue.DialogueLine { Speaker = Dialogue.Speaker.JamTanganAntikJam12, Text = "Tunggu... jam antik ini bergetar! Jarumnya mulai berputar mundur!" },
+        new Dialogue.DialogueLine { Speaker = Dialogue.Speaker.YumoPanik, Text = "Apa yang terjadi?! Bukankah semuanya sudah berakhir?!" },
+        new Dialogue.DialogueLine { Speaker = Dialogue.Speaker.YumoPanik, Text = "Suaranya... cahayanya... semuanya bergerak ke belakang!" },
+        new Dialogue.DialogueLine { Speaker = Dialogue.Speaker.YumoPanik, Text = "Jam ini... apa kau sedang membawaku kembali?!" }
     };
 
     [Header("Dialog Spawn Ulang")]
     [Tooltip("Daftar dialog yang muncul ketika player spawn ulang ke pos gerbong 2 depan.")]
     [SerializeField] private Dialogue.DialogueLine[] _dialogSpawnUlangLines = new Dialogue.DialogueLine[]
     {
-        new Dialogue.DialogueLine { Speaker = Dialogue.Speaker.JamTanganAntikJam10, Text = "...Jarum jam tangan antik kini menunjuk tepat ke pukul 10:00 malam." },
-        new Dialogue.DialogueLine { Speaker = Dialogue.Speaker.YumoPanik, Text = "Hah?! Aku kembali lagi ke gerbong 2... dan waktunya benar-benar kembali ke jam 10 malam?!" },
-        new Dialogue.DialogueLine { Speaker = Dialogue.Speaker.YumoDefault, Text = "Aku harus mencari cara lain sebelum seluruh kereta ini lenyap lagi..." }
+        new Dialogue.DialogueLine { Speaker = Dialogue.Speaker.JamTanganAntikJam10, Text = "Pukul sepuluh malam... jarumnya kembali ke posisi ini." },
+        new Dialogue.DialogueLine { Speaker = Dialogue.Speaker.YumoPanik, Text = "Aku kembali ke gerbong kedua?! Aku baru saja melihat seluruh kereta ditelan kegelapan!" },
+        new Dialogue.DialogueLine { Speaker = Dialogue.Speaker.YumoDefault, Text = "Ingatanku masih utuh. Jadi apa yang kualami tadi benar-benar terjadi." },
+        new Dialogue.DialogueLine { Speaker = Dialogue.Speaker.YumoDefault, Text = "Aku mengingat jam ini saat semuanya mulai gelap... lalu jarumnya berputar mundur." },
+        new Dialogue.DialogueLine { Speaker = Dialogue.Speaker.YumoDefault, Text = "Bukan Kurotsuki yang mengembalikan waktu. Jam antik ini yang membawaku kembali ke pukul sepuluh!" },
+        new Dialogue.DialogueLine { Speaker = Dialogue.Speaker.YumoMarah, Text = "Aku masih punya kesempatan. Kali ini aku tak akan membiarkan waktu terbuang begitu saja." },
+        new Dialogue.DialogueLine { Speaker = Dialogue.Speaker.YumoMarah, Text = "Aku harus menghindari sihir tidur, menemukan tubuh asli Kurotsuki, lalu mengalahkannya sebelum tengah malam!" }
     };
 
     [Header("Typewriter Settings")]

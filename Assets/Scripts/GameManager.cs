@@ -646,6 +646,9 @@ public class GameManager : MonoBehaviour
         SetPlayerActive(true);
     }
 
+    private int _loopCount = 0;
+    public int LoopCount => _loopCount;
+
     private bool _isTimeLoopRunning = false;
     public bool IsTimeLoopRunning => _isTimeLoopRunning;
 
@@ -988,6 +991,7 @@ public class GameManager : MonoBehaviour
         }
 
         // 5. Reset status progression di GameManager
+        _loopCount++;
         ResetLoopState();
 
         // 6. Reset waktu kembali ke jam 10:00 PM
@@ -1172,6 +1176,16 @@ public class GameManager : MonoBehaviour
         }
     }
 
+    private bool _isWinDialogueFinished = false;
+
+    /// <summary>
+    /// Dipanggil saat dialog kemenangan (ScenarioType.Win) selesai dibaca.
+    /// </summary>
+    public void OnWinDialogueFinished()
+    {
+        _isWinDialogueFinished = true;
+    }
+
     /// <summary>
     /// Memulai jeda sebelum memunculkan Panel Win dengan animasi Fade In.
     /// Dipanggil setelah animasi kematian Enemy Real selesai dimainkan.
@@ -1201,14 +1215,46 @@ public class GameManager : MonoBehaviour
 
     private IEnumerator WinSequenceRoutine(float delay)
     {
-        // Pastikan input player tetap nonaktif selama jeda
+        // 1. Pastikan input player mati dan waktu berhenti
         SetPlayerActive(false);
         if (GameInput.Instance != null)
         {
             GameInput.Instance.SetInputActive(false);
         }
+        if (TimeManager.Instance != null)
+        {
+            TimeManager.Instance.IsTimeRunning = false;
+        }
 
-        // Jeda waktu (default 2 detik) setelah animasi death musuh selesai
+        // 2. Tampilkan Dialog Kemenangan (ScenarioType.Win) sesaat setelah animasi mati musuh selesai
+        _isWinDialogueFinished = false;
+        Dialogue diag = null;
+        if (_dialoguePanel != null)
+        {
+            diag = _dialoguePanel.GetComponent<Dialogue>() ?? _dialoguePanel.GetComponentInChildren<Dialogue>(true);
+        }
+        if (diag == null)
+        {
+            diag = FindObjectOfType<Dialogue>(true);
+        }
+
+        if (diag != null)
+        {
+            _dialoguePanel = diag.gameObject;
+            _dialoguePanel.SetActive(true);
+            _dialoguePanel.transform.SetAsLastSibling();
+            diag.StartDialogue(Dialogue.ScenarioType.Win, () => _isWinDialogueFinished = true);
+
+            // Tunggu hingga player menyelesaikan seluruh baris dialog kemenangan
+            while (!_isWinDialogueFinished && _dialoguePanel.activeSelf)
+            {
+                yield return null;
+            }
+
+            _dialoguePanel.SetActive(false);
+        }
+
+        // 3. Jeda waktu (default 2 detik) setelah dialog kemenangan selesai
         if (delay > 0f)
         {
             yield return new WaitForSeconds(delay);
@@ -1221,7 +1267,7 @@ public class GameManager : MonoBehaviour
             GameInput.Instance.SetInputActive(false);
         }
 
-        // Aktifkan GameObject Panel Win dan berikan efek Fade In
+        // 4. Aktifkan GameObject Panel Win dan berikan efek Fade In
         if (_winPanel != null)
         {
             _winPanel.SetActive(true);

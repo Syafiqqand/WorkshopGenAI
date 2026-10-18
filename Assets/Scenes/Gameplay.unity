@@ -1010,7 +1010,7 @@ Transform:
   m_GameObject: {fileID: 227173653}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 22.27, y: 0.14, z: 0}
+  m_LocalPosition: {x: 22.27, y: 1.08, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -1141,18 +1141,35 @@ MonoBehaviour:
   _inactiveSpeakerColor: {r: 0.45, g: 0.45, b: 0.45, a: 0.8}
   _dialogLines:
   - Speaker: 0
-    Text: Yumo, izin lapor sebelum misi
+    Text: Ketua, saya sudah datang untuk menerima penugasan.
   - Speaker: 1
-    Text: oh ya, kamu yg anak baru itu yaa
+    Text: Bagus. Ada sebuah kereta malam yang membutuhkan penyelidikan dari korps
+      kita.
   - Speaker: 0
-    Text: benar ketua
+    Text: Apa yang harus saya lakukan di sana, Ketua?
   - Speaker: 1
-    Text: sebelum misi aku akan memberimu jam antik ini
+    Text: Naiklah ke kereta itu, selidiki gangguan yang terjadi, lalu hentikan sumber
+      ancamannya.
+  - Speaker: 0
+    Text: Dimengerti. Saya akan menyelesaikan tugas ini.
+  - Speaker: 1
+    Text: Sebelum berangkat, bawa jam tangan antik ini. Pakailah selama menjalankan
+      misi.
+  - Speaker: 0
+    Text: Jam tangan antik? Baik, Ketua. Saya akan memakainya.
+  - Speaker: 1
+    Text: Berangkatlah. Tetap waspada dan jangan bertindak gegabah.
+  - Speaker: 0
+    Text: Saya mengerti. Saya berangkat sekarang.
   _panelImageJamTangan: {fileID: 1998484633}
   _clockDialogLines:
-  - apa ya tujuan ketua ngasih jam ini
-  - dan kenapa angka 10 pada jam ini terlihat berbeda sendiri
-  - ah tau lah, berangkat aja
+  - Kenapa Ketua memberiku jam tangan antik ini? Beliau bahkan tidak menjelaskan
+    apa pun tentangnya.
+  - (Dan kenapa angka 10 di antara angka-angka lainnya terlihat berbeda sendiri?)
+  - ...
+  - Apa pun alasannya, aku tak akan menemukan jawabannya hanya dengan menatap jam
+    ini. Fokus dulu pada misi.
+  - Saatnya berangkat. Semoga semuanya berjalan lancar.
   _typingSpeed: 0.03
   _autoStartOnAwake: 1
 --- !u!1 &321170901
@@ -2051,7 +2068,7 @@ MonoBehaviour:
   m_fontSizeMin: 18
   m_fontSizeMax: 72
   m_fontStyle: 0
-  m_HorizontalAlignment: 2
+  m_HorizontalAlignment: 1
   m_VerticalAlignment: 512
   m_textAlignment: 65535
   m_characterSpacing: 0
@@ -2909,6 +2926,8 @@ MonoBehaviour:
   _dialoguePanel: {fileID: 1083436377}
   _winPanel: {fileID: 220676508}
   _winPanelDelay: 2
+  _winDisplayDuration: 3
+  _mainMenuSceneName: MainMenu
   _player: {fileID: 1868153204}
 --- !u!4 &783534074
 Transform:
@@ -4156,95 +4175,159 @@ MonoBehaviour:
   _yumoPanikImage: {fileID: 683985122}
   _yumoSenangImage: {fileID: 1560449727}
   _kurotsukiImage: {fileID: 175657358}
+  _jamTanganAntikImage: {fileID: 0}
+  _jamTanganAntikJam12Sprite: {fileID: 0}
+  _jamTanganAntikJam10Sprite: {fileID: 0}
   _dialogBackground: {fileID: 571278427}
   _dudukDialogText: {fileID: 1995608516}
   _toiletDialogText: {fileID: 1995608516}
   _dudukDialogLines:
   - Speaker: 0
-    Text: Duduk dulu kali ya
+    Text: Aku duduk sebentar saja. Dari sini aku bisa mengamati keadaan gerbong.
   - Speaker: 0
-    Text: Sambil memantau dan nungguin si iblis itu muncul
+    Text: Kalau ada sesuatu yang mencurigakan, aku pasti akan menyadarinya.
   _toiletDialogLines:
   - Speaker: 0
-    Text: mungkin aku harus bersembunyi disini dulu untuk menghindari sihir iblis
-      yang sudah ditanam disekitar tempat duduk kereta ini
+    Text: (Di percobaan sebelumnya, aku duduk di salah satu kursi... lalu sihir itu
+      membuatku tertidur tanpa kusadari.)
   - Speaker: 0
-    Text: akan kutunggu didalam toilet sampai sihirnya dilancarkan
+    Text: (Aku tak akan mengulangi kesalahan itu. Kalau aku duduk lagi, aku bisa
+      kehilangan waktu yang berharga.)
+  - Speaker: 0
+    Text: (Sihirnya tampaknya ditanam di sekitar tempat duduk. Toilet ini seharusnya
+      berada di luar jangkauannya.)
+  - Speaker: 0
+    Text: Aku akan bersembunyi di sini sampai sihir tidur itu selesai dilancarkan.
+      Setelah itu, barulah aku keluar dan bergerak.
+  _toiletInitialDialogLines:
+  - Speaker: 0
+    Text: (Aura di sekitar kursi penumpang terasa aneh. Sebaiknya aku bersembunyi
+      di toilet ini dulu untuk mencari perlindungan.)
+  - Speaker: 0
+    Text: Aku akan bertahan di sini sampai situasi di gerbong mereda, lalu keluar
+      menyelidiki.
   _setelahDudukDialogLines:
   - Speaker: 2
-    Text: gawat! aku ketiduran
+    Text: Hah?! Aku tertidur?! Kapan aku tertidur?!
   - Speaker: 2
-    Text: tapi kenapa semua penumpang disini juga tidur ya? dan kenapa aku merasakan
-      aura iblis yg sangat tajam disini
+    Text: Semua penumpang juga tidak sadarkan diri... apa yang terjadi di sini?
   - Speaker: 2
-    Text: 'HAH kok udah jam segini aja!! '
+    Text: Tunggu... sudah selarut ini?! Aku kehilangan banyak waktu!
+  - Speaker: 0
+    Text: Kursi-kursi ini... apa ada sesuatu yang memengaruhi orang yang duduk di
+      sini?
   - Speaker: 1
-    Text: pasti ada yg gaberes ini, sepertinya iblis itu telah menyihir semua penumpang
-      agar tertidur
+    Text: Ini bukan kebetulan. Ada iblis di kereta ini dan dia sudah mulai bergerak.
   - Speaker: 1
-    Text: aku harus segera menemukan iblis itu
+    Text: Aku harus menemukannya sebelum terlambat. Tidak ada waktu untuk disia-siakan
+      lagi!
   _setelahToiletDialogLines:
   - Speaker: 0
-    Text: Sudah jam segini, mungkin sudah saatnya aku keluar
+    Text: Sudah cukup lama. Aku harus melihat keadaan gerbong sekarang.
   - Speaker: 3
-    Text: sepertinya dugaanku benar, iblis itu menaruh sihirnya disekitar kursi dan
-      aku berhasil lolos karena sembunyi di toilet
-  - Speaker: 3
-    Text: aku harus segera menemukan tubuh asli iblis itu sebelum dia melahap semua
-      orang yang ada disini!
+    Text: Seperti dugaanku... semua orang yang duduk di kursi tertidur, tetapi aku
+      baik-baik saja.
+  - Speaker: 0
+    Text: Berarti pengaruhnya memang berkaitan dengan area tempat duduk.
+  - Speaker: 1
+    Text: Siapa pun pelakunya, aku harus menemukannya sebelum semua penumpang menjadi
+      korban.
   _enemyKloning1DialogLines:
   - Speaker: 0
-    Text: (aku merasakan aura iblis yg kuat dari orang itu, apakah dia merasukinya??...)
+    Text: (Aura ini... bukan milik manusia biasa. Ada sesuatu di dalam tubuh orang
+      itu.)
   - Speaker: 1
-    Text: 'Woi iblis sialan!! '
-  - Speaker: 1
-    Text: Keluar kau dari tubuh orang itu!! aku tau kau ada didalamnya!
+    Text: Hei! Aku tahu kau mendengarku. Keluar dari tubuh orang itu!
   - Speaker: 4
-    Text: Wah ketauan ya, lumayan juga kau bisa merasakan kehadiranku disini
+    Text: Hm. Indramu lumayan tajam, pemburu muda.
   - Speaker: 1
-    Text: Aura mu terlalu busuk
+    Text: Lepaskan dia! Jangan jadikan penumpang tak bersalah sebagai tempat persembunyianmu!
   - Speaker: 4
-    Text: Sepertinya kau harus kubunuh dulu sebelum aku melahap seisi kereta ini
+    Text: Kau datang untuk menyelamatkan mereka? Kalau begitu, cobalah bertahan hidup
+      lebih dulu.
+  - Speaker: 1
+    Text: Aku akan menghentikanmu sekarang!
+  - Speaker: 4
+    Text: Mari kita lihat berapa lama tekadmu bertahan.
   _enemyKloning2DialogLines:
   - Speaker: 1
-    Text: Ternyata disini kau ya!
+    Text: Ketemu juga kau! Jadi ini yang bersembunyi di atas kereta!
   - Speaker: 4
-    Text: Hebat juga kamu bisa sampe sini ya
+    Text: Hm. Kau ternyata lebih gigih daripada yang kukira, pemburu muda.
+  - Speaker: 0
+    Text: Apa yang sedang kau lakukan di sini? Apa hubunganmu dengan kejadian di
+      kereta ini?
   - Speaker: 4
-    Text: Gimana? hebat kan rencanaku untuk menyatu dengan kereta ini lalu memakan
-      semua orang yang ada disini...
+    Text: Kau mencari jawaban, tetapi waktu terus berjalan. Kau sebaiknya lebih khawatir
+      tentang apa yang akan terjadi saat waktunya habis.
   - Speaker: 2
-    Text: 'Hah menyatuu?! apa maksudmu?? '
+    Text: Apa maksudmu? Apa yang akan terjadi pada penumpang saat tengah malam tiba?
   - Speaker: 4
-    Text: Nanti kau akan tau HAHAHA!!!
+    Text: Kau akan melihat sendiri... jika masih sempat.
   - Speaker: 1
-    Text: Tchh sialan kau!!
+    Text: Berhenti menghindar dan hadapi aku! Aku akan menghentikanmu!
   _enemyKloningMatiDialogLines:
   - Speaker: 1
-    Text: Kenapa rasanya masih janggal ya... padahal dia sudah kubunuh..
+    Text: Wujudnya sudah hancur... tapi kenapa auranya belum benar-benar hilang?
+  - Speaker: 0
+    Text: Benar. Ini bukan tubuh yang kucari. Aku masih harus menemukan sumber aura
+      yang sebenarnya.
   - Speaker: 4
-    Text: Haha sadar juga kau ya, aku masih hidup.. ini hanyalah tubuh palsu, aku
-      sudah menyatu dengan kereta ini
-  - Speaker: 4
-    Text: Kau tidak akan bisa menemukan dan membunuhku.. lalu sebentar lagi kereta
-      ini akan aku kuasai dan kumakan semua!!!
+    Text: Baru sekarang kau menyadarinya? Wujud yang kau kalahkan hanyalah tiruan.
   - Speaker: 2
-    Text: Hah!! awas saja kau, aku pasti membunuhmu!!!
+    Text: Jadi aku belum menghentikanmu... dan waktu terus berjalan!
   - Speaker: 4
-    Text: Coba saja kalau kau bisa.. hahahaha...
-  - Speaker: 1
-    Text: (Dia bilang sebentar akan menguasai kereta, berarti saat ini dia belum
-      selesai mengusai semuanya... pasti tubuh aslinya masih ada disekitar sini....)
+    Text: Cari aku kalau bisa. Setiap detik yang kau buang mendekatkan kereta ini
+      pada malam terakhirnya.
+  - Speaker: 0
+    Text: (Aura iblis itu masih terasa di sekitar sini, aku harus segera mencari
+      tubuh aslinya.)
   _enemyRealDialogLines:
   - Speaker: 0
-    Text: Kenapa di gerbong depan ini auraa iblisnya makin kuat yaa..???
+    Text: (Aura iblisnya makin kuat... sampai-sampai sulit bernapas di dekat gerbong
+      ini.)
+  - Speaker: 0
+    Text: (Suara mesin masih terdengar, tetapi ada sesuatu yang terasa salah di balik
+      pintu itu.)
   - Speaker: 1
-    Text: Pasti tubuh asli iblis itu ada di gerbong ini..
+    Text: Apa pun yang menungguku di depan, aku harus menghentikannya sebelum tengah
+      malam.
   _enemyRealBattleDialogLines:
   - Speaker: 4
-    Text: Hahaha.. kamu berhasil menghabisi kloninganku. Tapi hadapi aku yang sebenarnya!
+    Text: Akhirnya kau sampai juga, Yumo. Aku mulai bosan menunggu.
   - Speaker: 1
-    Text: Akhirnya kamu menampakkan diri, Kurotsuki! Kita selesaikan ini sekarang!
+    Text: Kurotsuki! Aku sudah mengikutimu sampai ke sini. Lepaskan kereta ini!
+  - Speaker: 4
+    Text: Lepaskan? Aku hanya sedang mengambil apa yang sudah berada dalam genggamanku.
+  - Speaker: 2
+    Text: Aura ini... jauh lebih kuat daripada semua yang kutemui sebelumnya!
+  - Speaker: 4
+    Text: Tengah malam semakin dekat. Setelah penyatuan ini selesai, tak ada seorang
+      pun yang bisa melarikan diri.
+  - Speaker: 1
+    Text: Aku tidak peduli seberapa kuat dirimu. Aku akan menghentikanmu di sini!
+  - Speaker: 4
+    Text: Kalau begitu, bertahanlah dari seranganku!
+  _winDialogLines:
+  - Speaker: 4
+    Text: Tidak...! Penyatuanku dengan kereta... terputus?!
+  - Speaker: 1
+    Text: Berakhirlah, Kurotsuki! Kereta ini dan semua penumpangnya bukan milikmu!
+  - Speaker: 4
+    Text: Mustahil... waktunya belum habis... bagaimana kau bisa menghentikanku?!
+  - Speaker: 0
+    Text: Jarum jam belum mencapai dua belas. Aku berhasil menghentikannya tepat
+      waktu.
+  - Speaker: 4
+    Text: Aku... tak akan lenyap begitu saja...!
+  - Speaker: 3
+    Text: Sudah selesai... akhirnya aura itu menghilang.
+  - Speaker: 0
+    Text: Para penumpang harus segera diperiksa. Yang penting mereka masih punya
+      kesempatan untuk selamat.
+  - Speaker: 0
+    Text: Ketua memberiku jam ini tanpa penjelasan. Setelah semua aman, aku harus
+      mencari tahu asal-usulnya.
   _typingSpeed: 0.03
   _autoStartOnEnable: 1
   _defaultScenario: 0
@@ -7046,7 +7129,7 @@ MonoBehaviour:
   m_fontWeight: 400
   m_enableAutoSizing: 1
   m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_fontSizeMax: 36
   m_fontStyle: 0
   m_HorizontalAlignment: 1
   m_VerticalAlignment: 512
@@ -7490,31 +7573,48 @@ MonoBehaviour:
   _gameOverFadeDuration: 0.5
   _dialogBackground: {fileID: 73105387}
   _timeLoopDialogLines:
+  - Speaker: 7
+    Text: Jarumnya... tepat di angka dua belas.
   - Speaker: 2
-    Text: Hah?! Keretanya... seluruh gerbong mulai lenyap tertelan kegelapan?!
+    Text: Apa yang terjadi?! Kegelapan merambat ke seluruh gerbong!
   - Speaker: 4
-    Text: Waktumu sudah habis, Yumo. Seluruh kereta ini sudah menjadi milikku!
+    Text: Terlambat, Yumo. Tengah malam telah tiba. Kereta ini akhirnya menjadi milikku
+      sepenuhnya!
   - Speaker: 2
-    Text: Sialan... tubuhku... ditarik kembali?!
+    Text: Tidak! Para penumpang... aku gagal menyelamatkan mereka!
+  - Speaker: 4
+    Text: Mereka akan lenyap bersama kereta ini. Dan kau tak akan mampu menghentikannya.
+  - Speaker: 2
+    Text: Aku... tak bisa bergerak... semuanya menjadi gelap...!
   _dialogResetTimeLines:
   - Speaker: 7
-    Text: ...Jam tangan antik ini bergetar hebat dan jarumnya mulai berputar mundur!
+    Text: Tunggu... jam antik ini bergetar! Jarumnya mulai berputar mundur!
   - Speaker: 2
-    Text: Kenapa inii??...
+    Text: Apa yang terjadi?! Bukankah semuanya sudah berakhir?!
+  - Speaker: 2
+    Text: Suaranya... cahayanya... semuanya bergerak ke belakang!
+  - Speaker: 2
+    Text: Jam ini... apa kau sedang membawaku kembali?!
   _dialogSpawnUlangLines:
   - Speaker: 6
-    Text: ...Jarum jam tangan antik kini menunjuk tepat ke pukul 10:00 malam.
+    Text: Pukul sepuluh malam... jarumnya kembali ke posisi ini.
   - Speaker: 2
-    Text: Hah?! Aku kembali lagi ke gerbong 2... dan waktunya benar-benar kembali
-      ke jam 10 malam?!
+    Text: Aku kembali ke gerbong kedua?! Aku baru saja melihat seluruh kereta ditelan
+      kegelapan!
   - Speaker: 0
-    Text: Apakah waktu terulang kembali??
+    Text: Ingatanku masih utuh. Jadi apa yang kualami tadi benar-benar terjadi.
   - Speaker: 0
-    Text: (Waktu terakhir sebelum ini terjadi adalah jam 12 malam, apakah pada saat
-      itu si iblis sudah berhasil menguasai kereta ini??..)
+    Text: Aku mengingat jam ini saat semuanya mulai gelap... lalu jarumnya berputar
+      mundur.
   - Speaker: 0
-    Text: Berarti aku harus mencari cara lain agar tidak terkena sihir tidur dan
-      membunuh iblis itu sebelum jam 12 malam...
+    Text: Bukan Kurotsuki yang mengembalikan waktu. Jam antik ini yang membawaku
+      kembali ke pukul sepuluh!
+  - Speaker: 1
+    Text: Aku masih punya kesempatan. Kali ini aku tak akan membiarkan waktu terbuang
+      begitu saja.
+  - Speaker: 1
+    Text: Aku harus menghindari sihir tidur, menemukan tubuh asli Kurotsuki, lalu
+      mengalahkannya sebelum tengah malam!
   _typingSpeed: 0.03
   _spawnPosGerbong2Depan: {fileID: 2034634204}
 --- !u!1 &1995608514

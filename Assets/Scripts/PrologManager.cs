@@ -48,7 +48,18 @@ public class PrologManager : MonoBehaviour
 
     [Header("Dialog List")]
     [Tooltip("Daftar dialog berurutan. Setiap elemen memiliki dropdown pemilihan pembicara (Yumo / Ketua) dan isi teks.")]
-    [SerializeField] private DialogLine[] _dialogLines;
+    [SerializeField] private DialogLine[] _dialogLines = new DialogLine[]
+    {
+        new DialogLine { Speaker = Speaker.Yumo, Text = "Ketua, saya sudah datang untuk menerima penugasan." },
+        new DialogLine { Speaker = Speaker.Ketua, Text = "Bagus. Ada sebuah kereta malam yang membutuhkan penyelidikan dari korps kita." },
+        new DialogLine { Speaker = Speaker.Yumo, Text = "Apa yang harus saya lakukan di sana, Ketua?" },
+        new DialogLine { Speaker = Speaker.Ketua, Text = "Naiklah ke kereta itu, selidiki gangguan yang terjadi, lalu hentikan sumber ancamannya." },
+        new DialogLine { Speaker = Speaker.Yumo, Text = "Dimengerti. Saya akan menyelesaikan tugas ini." },
+        new DialogLine { Speaker = Speaker.Ketua, Text = "Sebelum berangkat, bawa jam tangan antik ini. Pakailah selama menjalankan misi." },
+        new DialogLine { Speaker = Speaker.Yumo, Text = "Jam tangan antik? Baik, Ketua. Saya akan memakainya." },
+        new DialogLine { Speaker = Speaker.Ketua, Text = "Berangkatlah. Tetap waspada dan jangan bertindak gegabah." },
+        new DialogLine { Speaker = Speaker.Yumo, Text = "Saya mengerti. Saya berangkat sekarang." }
+    };
 
     [Header("Dialog Jam")]
     [Tooltip("GameObject panel/image jam tangan yang ditampilkan saat dialog jam.")]
@@ -56,7 +67,14 @@ public class PrologManager : MonoBehaviour
 
     [Tooltip("Daftar teks dialog untuk dialog jam (monolog Yumo setelah diberi jam antik).")]
     [TextArea(2, 5)]
-    [SerializeField] private string[] _clockDialogLines;
+    [SerializeField] private string[] _clockDialogLines = new string[]
+    {
+        "Kenapa Ketua memberiku jam tangan antik ini? Beliau bahkan tidak menjelaskan apa pun tentangnya.",
+        "(Dan kenapa angka 10 di antara angka-angka lainnya terlihat berbeda sendiri?)",
+        "...",
+        "Apa pun alasannya, aku tak akan menemukan jawabannya hanya dengan menatap jam ini. Fokus dulu pada misi.",
+        "Saatnya berangkat. Semoga semuanya berjalan lancar."
+    };
 
     [Header("Typewriter Settings")]
     [Tooltip("Kecepatan animasi mengetik (detik per karakter). Makin kecil nilainya makin cepat.")]
