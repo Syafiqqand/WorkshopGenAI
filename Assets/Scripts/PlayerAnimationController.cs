@@ -22,11 +22,17 @@ public class PlayerAnimationController : MonoBehaviour
     [Tooltip("Nama state animasi saat player terkena serangan musuh.")]
     [SerializeField] private string _takeDamageStateName = "TakeDamage";
 
+    [Tooltip("Nama state animasi death di Animator Controller.")]
+    [SerializeField] private string _deathStateName = "Death";
+
     private Animator _animator;
     private string _currentAnimationState;
+    private bool _isDead = false;
 
     public string CurrentAnimationState => _currentAnimationState;
     public int SlashComboCount => _slashComboStates != null ? _slashComboStates.Length : 0;
+    public bool IsDead => _isDead;
+    public string DeathStateName => _deathStateName;
 
     private void Reset()
     {
@@ -48,8 +54,11 @@ public class PlayerAnimationController : MonoBehaviour
 
     private void Start()
     {
-        // Mainkan animasi idle sebagai animasi awal
-        PlayIdle();
+        // Mainkan animasi idle sebagai animasi awal jika belum dalam status mati
+        if (!_isDead)
+        {
+            PlayIdle();
+        }
     }
 
     /// <summary>
@@ -58,6 +67,9 @@ public class PlayerAnimationController : MonoBehaviour
     public void PlayAnimation(string stateName, bool forceRestart = false)
     {
         if (string.IsNullOrEmpty(stateName) || _animator == null) return;
+
+        // Jika player sudah mati, cegah animasi lain memotong animasi Death
+        if (_isDead && !stateName.Equals(_deathStateName, System.StringComparison.OrdinalIgnoreCase)) return;
 
         // Cegah replay animasi yang sama setiap frame agar clip tidak restart terus dari frame 0
         if (!forceRestart && _currentAnimationState == stateName) return;
@@ -116,5 +128,44 @@ public class PlayerAnimationController : MonoBehaviour
     public void PlayTakeDamage()
     {
         PlayAnimation(_takeDamageStateName, true);
+    }
+
+    /// <summary>
+    /// Memainkan animasi Death saat HP player habis dan mengunci animator di state ini agar stay di frame terakhir.
+    /// </summary>
+    public void PlayDeath()
+    {
+        _isDead = true;
+        PlayAnimation(_deathStateName, forceRestart: true);
+    }
+
+    /// <summary>
+    /// Mereset status mati agar animasi normal dapat dimainkan kembali (misal saat restart/respawn).
+    /// </summary>
+    public void ResetDeathState()
+    {
+        _isDead = false;
+    }
+
+    /// <summary>
+    /// Mengambil durasi animasi death (dalam detik) dari runtime Animator Controller atau fallback.
+    /// </summary>
+    public float GetDeathAnimationDuration()
+    {
+        if (_animator != null && _animator.runtimeAnimatorController != null)
+        {
+            AnimationClip[] clips = _animator.runtimeAnimatorController.animationClips;
+            if (clips != null)
+            {
+                for (int i = 0; i < clips.Length; i++)
+                {
+                    if (clips[i] != null && clips[i].name.Equals(_deathStateName, System.StringComparison.OrdinalIgnoreCase))
+                    {
+                        return clips[i].length;
+                    }
+                }
+            }
+        }
+        return 0.75f;
     }
 }

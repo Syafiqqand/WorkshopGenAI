@@ -129,7 +129,38 @@ public class PlayerController : MonoBehaviour, IDamageable
     public void ResetHealth()
     {
         _isDead = false;
+        _isTakingDamage = false;
+        _isAttacking = false;
+        _isDashing = false;
+        _isParrying = false;
         _currentHealth = _maxHealth;
+
+        if (_animationController != null)
+        {
+            _animationController.ResetDeathState();
+            _animationController.PlayIdle();
+        }
+
+        if (_gameInput != null)
+        {
+            _gameInput.IsInputActive = true;
+        }
+        else if (GameInput.Instance != null)
+        {
+            GameInput.Instance.IsInputActive = true;
+        }
+
+        SetIgnoreEnemyCollision(false);
+
+        if (GameManager.Instance != null)
+        {
+            GameManager.Instance.HidePlayerDeathGameOver();
+        }
+        else if (GameOverPlayerMatiUI.Instance != null)
+        {
+            GameOverPlayerMatiUI.Instance.HideGameOver();
+        }
+
         OnHealthChanged?.Invoke(_currentHealth, _maxHealth);
     }
     public int ComboIndex => _comboIndex;
@@ -282,6 +313,14 @@ public class PlayerController : MonoBehaviour, IDamageable
     private void Update()
     {
         if (_isDead) return;
+
+        // Cek jika HP habis melalui cara apa pun
+        if (_currentHealth <= 0)
+        {
+            _currentHealth = 0;
+            Die();
+            return;
+        }
 
         // Baca input parry (tombol Shift)
         bool parryInput = _gameInput != null ? _gameInput.IsParryHeld : (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift));
@@ -585,7 +624,31 @@ public class PlayerController : MonoBehaviour, IDamageable
 
     private void Die()
     {
+        _isDead = true;
         OnHealthChanged?.Invoke(0, _maxHealth);
+
+        // Matikan seluruh input player
+        if (_gameInput != null)
+        {
+            _gameInput.IsInputActive = false;
+        }
+        if (GameInput.Instance != null)
+        {
+            GameInput.Instance.IsInputActive = false;
+        }
+
+        // Hentikan coroutine aksi dan hitflash
+        if (_attackCoroutine != null)
+        {
+            StopCoroutine(_attackCoroutine);
+            _attackCoroutine = null;
+        }
+
+        if (_takeDamageCoroutine != null)
+        {
+            StopCoroutine(_takeDamageCoroutine);
+            _takeDamageCoroutine = null;
+        }
 
         if (_flashCoroutine != null)
         {
@@ -598,20 +661,122 @@ public class PlayerController : MonoBehaviour, IDamageable
             StopCoroutine(_parryKnockbackCoroutine);
             _parryKnockbackCoroutine = null;
         }
+
         _isParrying = false;
+        _isAttacking = false;
+        _isDashing = false;
+        _isTakingDamage = false;
 
         DisableAllHitboxes();
-        SetIgnoreEnemyCollision(false);
+        SetIgnoreEnemyCollision(true);
 
         if (_spriteRenderer != null)
         {
             _spriteRenderer.color = _originalColor;
         }
 
-        _rb.velocity = Vector2.zero;
+        if (_rb != null)
+        {
+            _rb.velocity = Vector2.zero;
+        }
 
-        // Player mati
-        _animationController?.PlayTakeDamage();
+        // Mainkan animasi Death
+        if (_animationController != null)
+        {
+            _animationController.PlayDeath();
+        }
+
+        // Mulai urutan death sequence
+        StartCoroutine(PlayerDeathSequenceRoutine());
+    }
+
+    [ContextMenu("Test Kill Player")]
+    public void TestKillPlayer()
+    {
+        TakeDamage(_currentHealth > 0 ? _currentHealth : 100);
+    }
+
+    private IEnumerator PlayerDeathSequenceRoutine()
+    {
+        float deathDuration = 0.75f;
+        if (_animationController != null)
+        {
+            deathDuration = _animationController.GetDeathAnimationDuration();
+        }
+
+        // Tunggu animasi Death selesai dimainkan
+        yield return new WaitForSeconds(deathDuration);
+
+        // Pastikan posisi dan kecepatan tetap diam di frame terakhir
+        if (_rb != null)
+        {
+            _rb.velocity = Vector2.zero;
+        }
+
+        // 1. Munculkan panel GameOver via GameManager
+        if (GameManager.Instance != null)
+        {
+            GameManager.Instance.ShowPlayerDeathGameOver();
+        }
+
+        // 2. Failsafe langsung untuk memastikan panel GameOver(Player Mati) aktif di scene
+        EnsurePlayerDeathGameOverActive();
+    }
+
+    private void EnsurePlayerDeathGameOverActive()
+    {
+        GameObject goPanel = null;
+
+        // Cari melalui semua Canvas (termasuk objek inaktif)
+        Canvas[] canvases = FindObjectsOfType<Canvas>(true);
+        for (int i = 0; i < canvases.Length; i++)
+        {
+            Transform[] children = canvases[i].GetComponentsInChildren<Transform>(true);
+            for (int j = 0; j < children.Length; j++)
+            {
+                if (children[j] != null)
+                {
+                    string cleanName = children[j].name.Replace(" ", "");
+                    if (cleanName.Equals("GameOver(PlayerMati)", System.StringComparison.OrdinalIgnoreCase))
+                    {
+                        goPanel = children[j].gameObject;
+                        break;
+                    }
+                }
+            }
+            if (goPanel != null) break;
+        }
+
+        // Fallback pencarian di seluruh scene
+        if (goPanel == null)
+        {
+            Transform[] all = Resources.FindObjectsOfTypeAll<Transform>();
+            for (int i = 0; i < all.Length; i++)
+            {
+                if (all[i] != null && all[i].gameObject.scene.isLoaded)
+                {
+                    string cleanName = all[i].name.Replace(" ", "");
+                    if (cleanName.Equals("GameOver(PlayerMati)", System.StringComparison.OrdinalIgnoreCase))
+                    {
+                        goPanel = all[i].gameObject;
+                        break;
+                    }
+                }
+            }
+        }
+
+        if (goPanel != null)
+        {
+            goPanel.SetActive(true);
+            goPanel.transform.SetAsLastSibling();
+
+            GameOverPlayerMatiUI ui = goPanel.GetComponent<GameOverPlayerMatiUI>();
+            if (ui == null)
+            {
+                ui = goPanel.AddComponent<GameOverPlayerMatiUI>();
+            }
+            ui.ShowGameOver();
+        }
     }
 
     private void OnDash()

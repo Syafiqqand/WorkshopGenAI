@@ -39,11 +39,11 @@ public class TimeLoopDialogue : MonoBehaviour
     [Tooltip("Komponen TextMeshPro untuk menampilkan nama pembicara.")]
     [SerializeField] private TMP_Text _nameText;
 
-    [Header("Character Images - Yumo")]
-    [SerializeField] private Image _yumoDefaultImage;
-    [SerializeField] private Image _yumoMarahImage;
-    [SerializeField] private Image _yumoPanikImage;
-    [SerializeField] private Image _yumoSenangImage;
+    [Header("Character Images - Ren")]
+    [SerializeField] private Image _renDefaultImage;
+    [SerializeField] private Image _renMarahImage;
+    [SerializeField] private Image _renPanikImage;
+    [SerializeField] private Image _renSenangImage;
 
     [Header("Character Images - Kurotsuki")]
     [SerializeField] private Image _kurotsukiImage;
@@ -84,11 +84,11 @@ public class TimeLoopDialogue : MonoBehaviour
     [SerializeField] private Dialogue.DialogueLine[] _timeLoopDialogLines = new Dialogue.DialogueLine[]
     {
         new Dialogue.DialogueLine { Speaker = Dialogue.Speaker.JamTanganAntikJam12, Text = "Jarumnya... tepat di angka dua belas." },
-        new Dialogue.DialogueLine { Speaker = Dialogue.Speaker.YumoPanik, Text = "Apa yang terjadi?! Kegelapan merambat ke seluruh gerbong!" },
-        new Dialogue.DialogueLine { Speaker = Dialogue.Speaker.Kurotsuki, Text = "Terlambat, Yumo. Tengah malam telah tiba. Kereta ini akhirnya menjadi milikku sepenuhnya!" },
-        new Dialogue.DialogueLine { Speaker = Dialogue.Speaker.YumoPanik, Text = "Tidak! Para penumpang... aku gagal menyelamatkan mereka!" },
+        new Dialogue.DialogueLine { Speaker = Dialogue.Speaker.RenPanik, Text = "Apa yang terjadi?! Kegelapan merambat ke seluruh gerbong!" },
+        new Dialogue.DialogueLine { Speaker = Dialogue.Speaker.Kurotsuki, Text = "Terlambat, Ren. Tengah malam telah tiba. Kereta ini akhirnya menjadi milikku sepenuhnya!" },
+        new Dialogue.DialogueLine { Speaker = Dialogue.Speaker.RenPanik, Text = "Tidak! Para penumpang... aku gagal menyelamatkan mereka!" },
         new Dialogue.DialogueLine { Speaker = Dialogue.Speaker.Kurotsuki, Text = "Mereka akan lenyap bersama kereta ini. Dan kau tak akan mampu menghentikannya." },
-        new Dialogue.DialogueLine { Speaker = Dialogue.Speaker.YumoPanik, Text = "Aku... tak bisa bergerak... semuanya menjadi gelap...!" }
+        new Dialogue.DialogueLine { Speaker = Dialogue.Speaker.RenPanik, Text = "Aku... tak bisa bergerak... semuanya menjadi gelap...!" }
     };
 
     [Header("Dialog Reset Time")]
@@ -96,9 +96,9 @@ public class TimeLoopDialogue : MonoBehaviour
     [SerializeField] private Dialogue.DialogueLine[] _dialogResetTimeLines = new Dialogue.DialogueLine[]
     {
         new Dialogue.DialogueLine { Speaker = Dialogue.Speaker.JamTanganAntikJam12, Text = "Tunggu... jam antik ini bergetar! Jarumnya mulai berputar mundur!" },
-        new Dialogue.DialogueLine { Speaker = Dialogue.Speaker.YumoPanik, Text = "Apa yang terjadi?! Bukankah semuanya sudah berakhir?!" },
-        new Dialogue.DialogueLine { Speaker = Dialogue.Speaker.YumoPanik, Text = "Suaranya... cahayanya... semuanya bergerak ke belakang!" },
-        new Dialogue.DialogueLine { Speaker = Dialogue.Speaker.YumoPanik, Text = "Jam ini... apa kau sedang membawaku kembali?!" }
+        new Dialogue.DialogueLine { Speaker = Dialogue.Speaker.RenPanik, Text = "Apa yang terjadi?! Bukankah semuanya sudah berakhir?!" },
+        new Dialogue.DialogueLine { Speaker = Dialogue.Speaker.RenPanik, Text = "Suaranya... cahayanya... semuanya bergerak ke belakang!" },
+        new Dialogue.DialogueLine { Speaker = Dialogue.Speaker.RenPanik, Text = "Jam ini... apa kau sedang membawaku kembali?!" }
     };
 
     [Header("Dialog Spawn Ulang")]
@@ -106,12 +106,12 @@ public class TimeLoopDialogue : MonoBehaviour
     [SerializeField] private Dialogue.DialogueLine[] _dialogSpawnUlangLines = new Dialogue.DialogueLine[]
     {
         new Dialogue.DialogueLine { Speaker = Dialogue.Speaker.JamTanganAntikJam10, Text = "Pukul sepuluh malam... jarumnya kembali ke posisi ini." },
-        new Dialogue.DialogueLine { Speaker = Dialogue.Speaker.YumoPanik, Text = "Aku kembali ke gerbong kedua?! Aku baru saja melihat seluruh kereta ditelan kegelapan!" },
-        new Dialogue.DialogueLine { Speaker = Dialogue.Speaker.YumoDefault, Text = "Ingatanku masih utuh. Jadi apa yang kualami tadi benar-benar terjadi." },
-        new Dialogue.DialogueLine { Speaker = Dialogue.Speaker.YumoDefault, Text = "Aku mengingat jam ini saat semuanya mulai gelap... lalu jarumnya berputar mundur." },
-        new Dialogue.DialogueLine { Speaker = Dialogue.Speaker.YumoDefault, Text = "Bukan Kurotsuki yang mengembalikan waktu. Jam antik ini yang membawaku kembali ke pukul sepuluh!" },
-        new Dialogue.DialogueLine { Speaker = Dialogue.Speaker.YumoMarah, Text = "Aku masih punya kesempatan. Kali ini aku tak akan membiarkan waktu terbuang begitu saja." },
-        new Dialogue.DialogueLine { Speaker = Dialogue.Speaker.YumoMarah, Text = "Aku harus menghindari sihir tidur, menemukan tubuh asli Kurotsuki, lalu mengalahkannya sebelum tengah malam!" }
+        new Dialogue.DialogueLine { Speaker = Dialogue.Speaker.RenPanik, Text = "Aku kembali ke gerbong kedua?! Aku baru saja melihat seluruh kereta ditelan kegelapan!" },
+        new Dialogue.DialogueLine { Speaker = Dialogue.Speaker.RenDefault, Text = "Ingatanku masih utuh. Jadi apa yang kualami tadi benar-benar terjadi." },
+        new Dialogue.DialogueLine { Speaker = Dialogue.Speaker.RenDefault, Text = "Aku mengingat jam ini saat semuanya mulai gelap... lalu jarumnya berputar mundur." },
+        new Dialogue.DialogueLine { Speaker = Dialogue.Speaker.RenDefault, Text = "Bukan Kurotsuki yang mengembalikan waktu. Jam antik ini yang membawaku kembali ke pukul sepuluh!" },
+        new Dialogue.DialogueLine { Speaker = Dialogue.Speaker.RenMarah, Text = "Aku masih punya kesempatan. Kali ini aku tak akan membiarkan waktu terbuang begitu saja." },
+        new Dialogue.DialogueLine { Speaker = Dialogue.Speaker.RenMarah, Text = "Aku harus menghindari sihir tidur, menemukan tubuh asli Kurotsuki, lalu mengalahkannya sebelum tengah malam!" }
     };
 
     [Header("Typewriter Settings")]
@@ -416,8 +416,8 @@ public class TimeLoopDialogue : MonoBehaviour
         if (_nameText != null)
         {
             _nameText.gameObject.SetActive(true);
-            // Jika sprite yang tampil adalah jam tangan antik atau ekspresi Yumo, nama dialog tetap memakai nama MC ("Yumo")
-            _nameText.text = (currentLine.Speaker == Dialogue.Speaker.Kurotsuki) ? "Kurotsuki" : "Yumo";
+            // Jika sprite yang tampil adalah jam tangan antik atau ekspresi Ren, nama dialog tetap memakai nama MC ("Ren")
+            _nameText.text = (currentLine.Speaker == Dialogue.Speaker.Kurotsuki) ? "Kurotsuki" : "Ren";
         }
 
         UpdateSpeakerVisual(currentLine.Speaker);
@@ -696,10 +696,10 @@ public class TimeLoopDialogue : MonoBehaviour
 
     private void UpdateSpeakerVisual(Dialogue.Speaker speaker)
     {
-        if (_yumoDefaultImage != null) _yumoDefaultImage.gameObject.SetActive(speaker == Dialogue.Speaker.YumoDefault);
-        if (_yumoMarahImage != null) _yumoMarahImage.gameObject.SetActive(speaker == Dialogue.Speaker.YumoMarah);
-        if (_yumoPanikImage != null) _yumoPanikImage.gameObject.SetActive(speaker == Dialogue.Speaker.YumoPanik);
-        if (_yumoSenangImage != null) _yumoSenangImage.gameObject.SetActive(speaker == Dialogue.Speaker.YumoSenang);
+        if (_renDefaultImage != null) _renDefaultImage.gameObject.SetActive(speaker == Dialogue.Speaker.RenDefault);
+        if (_renMarahImage != null) _renMarahImage.gameObject.SetActive(speaker == Dialogue.Speaker.RenMarah);
+        if (_renPanikImage != null) _renPanikImage.gameObject.SetActive(speaker == Dialogue.Speaker.RenPanik);
+        if (_renSenangImage != null) _renSenangImage.gameObject.SetActive(speaker == Dialogue.Speaker.RenSenang);
         if (_kurotsukiImage != null) _kurotsukiImage.gameObject.SetActive(speaker == Dialogue.Speaker.Kurotsuki);
 
         if (_jamTanganAntikImage != null)
@@ -744,10 +744,10 @@ public class TimeLoopDialogue : MonoBehaviour
 
     private void HideAllCharacterImages()
     {
-        if (_yumoDefaultImage != null) _yumoDefaultImage.gameObject.SetActive(false);
-        if (_yumoMarahImage != null) _yumoMarahImage.gameObject.SetActive(false);
-        if (_yumoPanikImage != null) _yumoPanikImage.gameObject.SetActive(false);
-        if (_yumoSenangImage != null) _yumoSenangImage.gameObject.SetActive(false);
+        if (_renDefaultImage != null) _renDefaultImage.gameObject.SetActive(false);
+        if (_renMarahImage != null) _renMarahImage.gameObject.SetActive(false);
+        if (_renPanikImage != null) _renPanikImage.gameObject.SetActive(false);
+        if (_renSenangImage != null) _renSenangImage.gameObject.SetActive(false);
         if (_kurotsukiImage != null) _kurotsukiImage.gameObject.SetActive(false);
         if (_jamTanganAntikImage != null) _jamTanganAntikImage.gameObject.SetActive(false);
     }

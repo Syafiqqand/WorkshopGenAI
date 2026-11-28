@@ -21,10 +21,10 @@ public class Dialogue : MonoBehaviour
 
     public enum Speaker
     {
-        YumoDefault,
-        YumoMarah,
-        YumoPanik,
-        YumoSenang,
+        RenDefault,
+        RenMarah,
+        RenPanik,
+        RenSenang,
         Kurotsuki,
         JamTanganAntik,
         JamTanganAntikJam10,
@@ -49,18 +49,18 @@ public class Dialogue : MonoBehaviour
     [Tooltip("Komponen TextMeshPro (TMP_Text) untuk menampilkan nama pembicara (Name Text TMP).")]
     [SerializeField] private TMP_Text _nameText;
 
-    [Header("Character Images - Yumo")]
-    [Tooltip("Image UI untuk karakter Yumo ekspresi Default.")]
-    [SerializeField] private Image _yumoDefaultImage;
+    [Header("Character Images - Ren")]
+    [Tooltip("Image UI untuk karakter Ren ekspresi Default.")]
+    [SerializeField] private Image _renDefaultImage;
 
-    [Tooltip("Image UI untuk karakter Yumo ekspresi Marah.")]
-    [SerializeField] private Image _yumoMarahImage;
+    [Tooltip("Image UI untuk karakter Ren ekspresi Marah.")]
+    [SerializeField] private Image _renMarahImage;
 
-    [Tooltip("Image UI untuk karakter Yumo ekspresi Panik.")]
-    [SerializeField] private Image _yumoPanikImage;
+    [Tooltip("Image UI untuk karakter Ren ekspresi Panik.")]
+    [SerializeField] private Image _renPanikImage;
 
-    [Tooltip("Image UI untuk karakter Yumo ekspresi Senang.")]
-    [SerializeField] private Image _yumoSenangImage;
+    [Tooltip("Image UI untuk karakter Ren ekspresi Senang.")]
+    [SerializeField] private Image _renSenangImage;
 
     [Header("Character Images - Kurotsuki")]
     [Tooltip("Image UI untuk karakter Kurotsuki (iblis).")]
@@ -90,60 +90,60 @@ public class Dialogue : MonoBehaviour
     [Tooltip("Daftar dialog untuk Skenario Duduk.")]
     [SerializeField] private DialogueLine[] _dudukDialogLines = new DialogueLine[]
     {
-        new DialogueLine { Speaker = Speaker.YumoDefault, Text = "Aku duduk sebentar saja. Dari sini aku bisa mengamati keadaan gerbong." },
-        new DialogueLine { Speaker = Speaker.YumoDefault, Text = "Kalau ada sesuatu yang mencurigakan, aku pasti akan menyadarinya." }
+        new DialogueLine { Speaker = Speaker.RenDefault, Text = "Aku duduk sebentar saja. Dari sini aku bisa mengamati keadaan gerbong." },
+        new DialogueLine { Speaker = Speaker.RenDefault, Text = "Kalau ada sesuatu yang mencurigakan, aku pasti akan menyadarinya." }
     };
 
     [Header("Skenario Toilet")]
     [Tooltip("Daftar dialog untuk Skenario Toilet (jalur setelah time loop).")]
     [SerializeField] private DialogueLine[] _toiletDialogLines = new DialogueLine[]
     {
-        new DialogueLine { Speaker = Speaker.YumoDefault, Text = "(Di percobaan sebelumnya, aku duduk di salah satu kursi... lalu sihir itu membuatku tertidur tanpa kusadari.)" },
-        new DialogueLine { Speaker = Speaker.YumoDefault, Text = "(Aku tak akan mengulangi kesalahan itu. Kalau aku duduk lagi, aku bisa kehilangan waktu yang berharga.)" },
-        new DialogueLine { Speaker = Speaker.YumoDefault, Text = "(Sihirnya tampaknya ditanam di sekitar tempat duduk. Toilet ini seharusnya berada di luar jangkauannya.)" },
-        new DialogueLine { Speaker = Speaker.YumoDefault, Text = "Aku akan bersembunyi di sini sampai sihir tidur itu selesai dilancarkan. Setelah itu, barulah aku keluar dan bergerak." }
+        new DialogueLine { Speaker = Speaker.RenDefault, Text = "(Di percobaan sebelumnya, aku duduk di salah satu kursi... lalu sihir itu membuatku tertidur tanpa kusadari.)" },
+        new DialogueLine { Speaker = Speaker.RenDefault, Text = "(Aku tak akan mengulangi kesalahan itu. Kalau aku duduk lagi, aku bisa kehilangan waktu yang berharga.)" },
+        new DialogueLine { Speaker = Speaker.RenDefault, Text = "(Sihirnya tampaknya ditanam di sekitar tempat duduk. Toilet ini seharusnya berada di luar jangkauannya.)" },
+        new DialogueLine { Speaker = Speaker.RenDefault, Text = "Aku akan bersembunyi di sini sampai sihir tidur itu selesai dilancarkan. Setelah itu, barulah aku keluar dan bergerak." }
     };
 
     [Header("Skenario Toilet (Loop Pertama / Loop 0)")]
     [Tooltip("Daftar dialog toilet jika pemain memilih toilet di percobaan pertama sebelum pernah mengalami time loop.")]
     [SerializeField] private DialogueLine[] _toiletInitialDialogLines = new DialogueLine[]
     {
-        new DialogueLine { Speaker = Speaker.YumoDefault, Text = "(Aura di sekitar kursi penumpang terasa aneh. Sebaiknya aku bersembunyi di toilet ini dulu untuk mencari perlindungan.)" },
-        new DialogueLine { Speaker = Speaker.YumoDefault, Text = "Aku akan bertahan di sini sampai situasi di gerbong mereda, lalu keluar menyelidiki." }
+        new DialogueLine { Speaker = Speaker.RenDefault, Text = "(Aura di sekitar kursi penumpang terasa aneh. Sebaiknya aku bersembunyi di toilet ini dulu untuk mencari perlindungan.)" },
+        new DialogueLine { Speaker = Speaker.RenDefault, Text = "Aku akan bertahan di sini sampai situasi di gerbong mereda, lalu keluar menyelidiki." }
     };
 
     [Header("Setelah skenario duduk")]
     [Tooltip("Daftar dialog setelah Skenario Duduk.")]
     [SerializeField] private DialogueLine[] _setelahDudukDialogLines = new DialogueLine[]
     {
-        new DialogueLine { Speaker = Speaker.YumoPanik, Text = "Hah?! Aku tertidur?! Kapan aku tertidur?!" },
-        new DialogueLine { Speaker = Speaker.YumoPanik, Text = "Semua penumpang juga tidak sadarkan diri... apa yang terjadi di sini?" },
-        new DialogueLine { Speaker = Speaker.YumoPanik, Text = "Tunggu... sudah selarut ini?! Aku kehilangan banyak waktu!" },
-        new DialogueLine { Speaker = Speaker.YumoDefault, Text = "Kursi-kursi ini... apa ada sesuatu yang memengaruhi orang yang duduk di sini?" },
-        new DialogueLine { Speaker = Speaker.YumoMarah, Text = "Ini bukan kebetulan. Ada iblis di kereta ini dan dia sudah mulai bergerak." },
-        new DialogueLine { Speaker = Speaker.YumoMarah, Text = "Aku harus menemukannya sebelum terlambat. Tidak ada waktu untuk disia-siakan lagi!" }
+        new DialogueLine { Speaker = Speaker.RenPanik, Text = "Hah?! Aku tertidur?! Kapan aku tertidur?!" },
+        new DialogueLine { Speaker = Speaker.RenPanik, Text = "Semua penumpang juga tidak sadarkan diri... apa yang terjadi di sini?" },
+        new DialogueLine { Speaker = Speaker.RenPanik, Text = "Tunggu... sudah selarut ini?! Aku kehilangan banyak waktu!" },
+        new DialogueLine { Speaker = Speaker.RenDefault, Text = "Kursi-kursi ini... apa ada sesuatu yang memengaruhi orang yang duduk di sini?" },
+        new DialogueLine { Speaker = Speaker.RenMarah, Text = "Ini bukan kebetulan. Ada iblis di kereta ini dan dia sudah mulai bergerak." },
+        new DialogueLine { Speaker = Speaker.RenMarah, Text = "Aku harus menemukannya sebelum terlambat. Tidak ada waktu untuk disia-siakan lagi!" }
     };
 
     [Header("Setelah Skenario Toilet")]
     [Tooltip("Daftar dialog setelah Skenario Toilet.")]
     [SerializeField] private DialogueLine[] _setelahToiletDialogLines = new DialogueLine[]
     {
-        new DialogueLine { Speaker = Speaker.YumoDefault, Text = "Sudah cukup lama. Aku harus melihat keadaan gerbong sekarang." },
-        new DialogueLine { Speaker = Speaker.YumoSenang, Text = "Seperti dugaanku... semua orang yang duduk di kursi tertidur, tetapi aku baik-baik saja." },
-        new DialogueLine { Speaker = Speaker.YumoDefault, Text = "Berarti pengaruhnya memang berkaitan dengan area tempat duduk." },
-        new DialogueLine { Speaker = Speaker.YumoMarah, Text = "Siapa pun pelakunya, aku harus menemukannya sebelum semua penumpang menjadi korban." }
+        new DialogueLine { Speaker = Speaker.RenDefault, Text = "Sudah cukup lama. Aku harus melihat keadaan gerbong sekarang." },
+        new DialogueLine { Speaker = Speaker.RenSenang, Text = "Seperti dugaanku... semua orang yang duduk di kursi tertidur, tetapi aku baik-baik saja." },
+        new DialogueLine { Speaker = Speaker.RenDefault, Text = "Berarti pengaruhnya memang berkaitan dengan area tempat duduk." },
+        new DialogueLine { Speaker = Speaker.RenMarah, Text = "Siapa pun pelakunya, aku harus menemukannya sebelum semua penumpang menjadi korban." }
     };
 
     [Header("Enemy Kloningan 1")]
     [Tooltip("Daftar dialog untuk skenario Enemy Kloningan 1.")]
     [SerializeField] private DialogueLine[] _enemyKloning1DialogLines = new DialogueLine[]
     {
-        new DialogueLine { Speaker = Speaker.YumoDefault, Text = "(Aura ini... bukan milik manusia biasa. Ada sesuatu di dalam tubuh orang itu.)" },
-        new DialogueLine { Speaker = Speaker.YumoMarah, Text = "Hei! Aku tahu kau mendengarku. Keluar dari tubuh orang itu!" },
+        new DialogueLine { Speaker = Speaker.RenDefault, Text = "(Aura ini... bukan milik manusia biasa. Ada sesuatu di dalam tubuh orang itu.)" },
+        new DialogueLine { Speaker = Speaker.RenMarah, Text = "Hei! Aku tahu kau mendengarku. Keluar dari tubuh orang itu!" },
         new DialogueLine { Speaker = Speaker.Kurotsuki, Text = "Hm. Indramu lumayan tajam, pemburu muda." },
-        new DialogueLine { Speaker = Speaker.YumoMarah, Text = "Lepaskan dia! Jangan jadikan penumpang tak bersalah sebagai tempat persembunyianmu!" },
+        new DialogueLine { Speaker = Speaker.RenMarah, Text = "Lepaskan dia! Jangan jadikan penumpang tak bersalah sebagai tempat persembunyianmu!" },
         new DialogueLine { Speaker = Speaker.Kurotsuki, Text = "Kau datang untuk menyelamatkan mereka? Kalau begitu, cobalah bertahan hidup lebih dulu." },
-        new DialogueLine { Speaker = Speaker.YumoMarah, Text = "Aku akan menghentikanmu sekarang!" },
+        new DialogueLine { Speaker = Speaker.RenMarah, Text = "Aku akan menghentikanmu sekarang!" },
         new DialogueLine { Speaker = Speaker.Kurotsuki, Text = "Mari kita lihat berapa lama tekadmu bertahan." }
     };
 
@@ -151,46 +151,46 @@ public class Dialogue : MonoBehaviour
     [Tooltip("Daftar dialog untuk skenario Enemy Kloningan 2.")]
     [SerializeField] private DialogueLine[] _enemyKloning2DialogLines = new DialogueLine[]
     {
-        new DialogueLine { Speaker = Speaker.YumoMarah, Text = "Ketemu juga kau! Jadi ini yang bersembunyi di atas kereta!" },
+        new DialogueLine { Speaker = Speaker.RenMarah, Text = "Ketemu juga kau! Jadi ini yang bersembunyi di atas kereta!" },
         new DialogueLine { Speaker = Speaker.Kurotsuki, Text = "Hm. Kau ternyata lebih gigih daripada yang kukira, pemburu muda." },
-        new DialogueLine { Speaker = Speaker.YumoDefault, Text = "Apa yang sedang kau lakukan di sini? Apa hubunganmu dengan kejadian di kereta ini?" },
+        new DialogueLine { Speaker = Speaker.RenDefault, Text = "Apa yang sedang kau lakukan di sini? Apa hubunganmu dengan kejadian di kereta ini?" },
         new DialogueLine { Speaker = Speaker.Kurotsuki, Text = "Kau mencari jawaban, tetapi waktu terus berjalan. Kau sebaiknya lebih khawatir tentang apa yang akan terjadi saat waktunya habis." },
-        new DialogueLine { Speaker = Speaker.YumoPanik, Text = "Apa maksudmu? Apa yang akan terjadi pada penumpang saat tengah malam tiba?" },
+        new DialogueLine { Speaker = Speaker.RenPanik, Text = "Apa maksudmu? Apa yang akan terjadi pada penumpang saat tengah malam tiba?" },
         new DialogueLine { Speaker = Speaker.Kurotsuki, Text = "Kau akan melihat sendiri... jika masih sempat." },
-        new DialogueLine { Speaker = Speaker.YumoMarah, Text = "Berhenti menghindar dan hadapi aku! Aku akan menghentikanmu!" }
+        new DialogueLine { Speaker = Speaker.RenMarah, Text = "Berhenti menghindar dan hadapi aku! Aku akan menghentikanmu!" }
     };
 
     [Header("Dialog Enemy Kloning Mati")]
     [Tooltip("Daftar dialog saat enemy kloning mati / berhasil dikalahkan.")]
     [SerializeField] private DialogueLine[] _enemyKloningMatiDialogLines = new DialogueLine[]
     {
-        new DialogueLine { Speaker = Speaker.YumoMarah, Text = "Wujudnya sudah hancur... tapi kenapa auranya belum benar-benar hilang?" },
-        new DialogueLine { Speaker = Speaker.YumoDefault, Text = "Benar. Ini bukan tubuh yang kucari. Aku masih harus menemukan sumber aura yang sebenarnya." },
+        new DialogueLine { Speaker = Speaker.RenMarah, Text = "Wujudnya sudah hancur... tapi kenapa auranya belum benar-benar hilang?" },
+        new DialogueLine { Speaker = Speaker.RenDefault, Text = "Benar. Ini bukan tubuh yang kucari. Aku masih harus menemukan sumber aura yang sebenarnya." },
         new DialogueLine { Speaker = Speaker.Kurotsuki, Text = "Baru sekarang kau menyadarinya? Wujud yang kau kalahkan hanyalah tiruan." },
-        new DialogueLine { Speaker = Speaker.YumoPanik, Text = "Jadi aku belum menghentikanmu... dan waktu terus berjalan!" },
+        new DialogueLine { Speaker = Speaker.RenPanik, Text = "Jadi aku belum menghentikanmu... dan waktu terus berjalan!" },
         new DialogueLine { Speaker = Speaker.Kurotsuki, Text = "Cari aku kalau bisa. Setiap detik yang kau buang mendekatkan kereta ini pada malam terakhirnya." },
-        new DialogueLine { Speaker = Speaker.YumoDefault, Text = "(Aura terkuat itu mengarah ke gerbong depan. Aku harus memeriksanya sekarang.)" }
+        new DialogueLine { Speaker = Speaker.RenDefault, Text = "(Aura terkuat itu mengarah ke gerbong depan. Aku harus memeriksanya sekarang.)" }
     };
 
     [Header("Dialog Menuju Enemy Real (Trigger 1)")]
     [Tooltip("Daftar dialog player saat menyentuh trigger pertama kemunculan Enemy Real (tanpa background).")]
     [SerializeField] private DialogueLine[] _enemyRealDialogLines = new DialogueLine[]
     {
-        new DialogueLine { Speaker = Speaker.YumoDefault, Text = "(Aura iblisnya makin kuat... sampai-sampai sulit bernapas di dekat gerbong ini.)" },
-        new DialogueLine { Speaker = Speaker.YumoDefault, Text = "(Suara mesin masih terdengar, tetapi ada sesuatu yang terasa salah di balik pintu itu.)" },
-        new DialogueLine { Speaker = Speaker.YumoMarah, Text = "Apa pun yang menungguku di depan, aku harus menghentikannya sebelum tengah malam." }
+        new DialogueLine { Speaker = Speaker.RenDefault, Text = "(Aura iblisnya makin kuat... sampai-sampai sulit bernapas di dekat gerbong ini.)" },
+        new DialogueLine { Speaker = Speaker.RenDefault, Text = "(Suara mesin masih terdengar, tetapi ada sesuatu yang terasa salah di balik pintu itu.)" },
+        new DialogueLine { Speaker = Speaker.RenMarah, Text = "Apa pun yang menungguku di depan, aku harus menghentikannya sebelum tengah malam." }
     };
 
     [Header("Dialog Enemy Real Muncul (Sebelum Final Battle)")]
     [Tooltip("Daftar dialog saat Enemy Real muncul dan melakukan serangan kejutan, sebelum final battle dimulai (tanpa background).")]
     [SerializeField] private DialogueLine[] _enemyRealBattleDialogLines = new DialogueLine[]
     {
-        new DialogueLine { Speaker = Speaker.Kurotsuki, Text = "Akhirnya kau sampai juga, Yumo. Aku mulai bosan menunggu." },
-        new DialogueLine { Speaker = Speaker.YumoMarah, Text = "Kurotsuki! Aku sudah mengikutimu sampai ke sini. Lepaskan kereta ini!" },
+        new DialogueLine { Speaker = Speaker.Kurotsuki, Text = "Akhirnya kau sampai juga, Ren. Aku mulai bosan menunggu." },
+        new DialogueLine { Speaker = Speaker.RenMarah, Text = "Kurotsuki! Aku sudah mengikutimu sampai ke sini. Lepaskan kereta ini!" },
         new DialogueLine { Speaker = Speaker.Kurotsuki, Text = "Lepaskan? Aku hanya sedang mengambil apa yang sudah berada dalam genggamanku." },
-        new DialogueLine { Speaker = Speaker.YumoPanik, Text = "Aura ini... jauh lebih kuat daripada semua yang kutemui sebelumnya!" },
+        new DialogueLine { Speaker = Speaker.RenPanik, Text = "Aura ini... jauh lebih kuat daripada semua yang kutemui sebelumnya!" },
         new DialogueLine { Speaker = Speaker.Kurotsuki, Text = "Tengah malam semakin dekat. Setelah penyatuan ini selesai, tak ada seorang pun yang bisa melarikan diri." },
-        new DialogueLine { Speaker = Speaker.YumoMarah, Text = "Aku tidak peduli seberapa kuat dirimu. Aku akan menghentikanmu di sini!" },
+        new DialogueLine { Speaker = Speaker.RenMarah, Text = "Aku tidak peduli seberapa kuat dirimu. Aku akan menghentikanmu di sini!" },
         new DialogueLine { Speaker = Speaker.Kurotsuki, Text = "Kalau begitu, bertahanlah dari seranganku!" }
     };
 
@@ -199,13 +199,13 @@ public class Dialogue : MonoBehaviour
     [SerializeField] private DialogueLine[] _winDialogLines = new DialogueLine[]
     {
         new DialogueLine { Speaker = Speaker.Kurotsuki, Text = "Tidak...! Penyatuanku dengan kereta... terputus?!" },
-        new DialogueLine { Speaker = Speaker.YumoMarah, Text = "Berakhirlah, Kurotsuki! Kereta ini dan semua penumpangnya bukan milikmu!" },
+        new DialogueLine { Speaker = Speaker.RenMarah, Text = "Berakhirlah, Kurotsuki! Kereta ini dan semua penumpangnya bukan milikmu!" },
         new DialogueLine { Speaker = Speaker.Kurotsuki, Text = "Mustahil... waktunya belum habis... bagaimana kau bisa menghentikanku?!" },
-        new DialogueLine { Speaker = Speaker.YumoDefault, Text = "Jarum jam belum mencapai dua belas. Aku berhasil menghentikannya tepat waktu." },
+        new DialogueLine { Speaker = Speaker.RenDefault, Text = "Jarum jam belum mencapai dua belas. Aku berhasil menghentikannya tepat waktu." },
         new DialogueLine { Speaker = Speaker.Kurotsuki, Text = "Aku... tak akan lenyap begitu saja...!" },
-        new DialogueLine { Speaker = Speaker.YumoSenang, Text = "Sudah selesai... akhirnya aura itu menghilang." },
-        new DialogueLine { Speaker = Speaker.YumoDefault, Text = "Para penumpang harus segera diperiksa. Yang penting mereka masih punya kesempatan untuk selamat." },
-        new DialogueLine { Speaker = Speaker.YumoDefault, Text = "Ketua memberiku jam ini tanpa penjelasan. Setelah semua aman, aku harus mencari tahu asal-usulnya." }
+        new DialogueLine { Speaker = Speaker.RenSenang, Text = "Sudah selesai... akhirnya aura itu menghilang." },
+        new DialogueLine { Speaker = Speaker.RenDefault, Text = "Para penumpang harus segera diperiksa. Yang penting mereka masih punya kesempatan untuk selamat." },
+        new DialogueLine { Speaker = Speaker.RenDefault, Text = "Ketua memberiku jam ini tanpa penjelasan. Setelah semua aman, aku harus mencari tahu asal-usulnya." }
     };
 
     [Header("Typewriter Settings")]
@@ -402,7 +402,7 @@ public class Dialogue : MonoBehaviour
 
         DialogueLine currentLine = lines[_currentIndex];
 
-        // 1. Tampilkan nama karakter pada Name Text (TMP) (Yumo untuk ekspresi Yumo & jam tangan, Kurotsuki untuk Kurotsuki)
+        // 1. Tampilkan nama karakter pada Name Text (TMP) (Ren untuk ekspresi Ren & jam tangan, Kurotsuki untuk Kurotsuki)
         if (_nameText != null)
         {
             _nameText.gameObject.SetActive(true);
@@ -422,15 +422,15 @@ public class Dialogue : MonoBehaviour
 
     private string GetSpeakerDisplayName(Speaker speaker)
     {
-        return (speaker == Speaker.Kurotsuki) ? "Kurotsuki" : "Yumo";
+        return (speaker == Speaker.Kurotsuki) ? "Kurotsuki" : "Ren";
     }
 
     private void UpdateSpeakerVisual(Speaker speaker)
     {
-        if (_yumoDefaultImage != null) _yumoDefaultImage.gameObject.SetActive(speaker == Speaker.YumoDefault);
-        if (_yumoMarahImage != null) _yumoMarahImage.gameObject.SetActive(speaker == Speaker.YumoMarah);
-        if (_yumoPanikImage != null) _yumoPanikImage.gameObject.SetActive(speaker == Speaker.YumoPanik);
-        if (_yumoSenangImage != null) _yumoSenangImage.gameObject.SetActive(speaker == Speaker.YumoSenang);
+        if (_renDefaultImage != null) _renDefaultImage.gameObject.SetActive(speaker == Speaker.RenDefault);
+        if (_renMarahImage != null) _renMarahImage.gameObject.SetActive(speaker == Speaker.RenMarah);
+        if (_renPanikImage != null) _renPanikImage.gameObject.SetActive(speaker == Speaker.RenPanik);
+        if (_renSenangImage != null) _renSenangImage.gameObject.SetActive(speaker == Speaker.RenSenang);
         if (_kurotsukiImage != null) _kurotsukiImage.gameObject.SetActive(speaker == Speaker.Kurotsuki);
 
         if (_jamTanganAntikImage != null)
@@ -460,10 +460,10 @@ public class Dialogue : MonoBehaviour
 
     private void HideAllCharacterImages()
     {
-        if (_yumoDefaultImage != null) _yumoDefaultImage.gameObject.SetActive(false);
-        if (_yumoMarahImage != null) _yumoMarahImage.gameObject.SetActive(false);
-        if (_yumoPanikImage != null) _yumoPanikImage.gameObject.SetActive(false);
-        if (_yumoSenangImage != null) _yumoSenangImage.gameObject.SetActive(false);
+        if (_renDefaultImage != null) _renDefaultImage.gameObject.SetActive(false);
+        if (_renMarahImage != null) _renMarahImage.gameObject.SetActive(false);
+        if (_renPanikImage != null) _renPanikImage.gameObject.SetActive(false);
+        if (_renSenangImage != null) _renSenangImage.gameObject.SetActive(false);
         if (_kurotsukiImage != null) _kurotsukiImage.gameObject.SetActive(false);
         if (_jamTanganAntikImage != null) _jamTanganAntikImage.gameObject.SetActive(false);
     }

@@ -41,10 +41,25 @@ public class GameManager : MonoBehaviour
     [Tooltip("Nama scene Main Menu yang akan dimuat setelah kemenangan.")]
     [SerializeField] private string _mainMenuSceneName = "MainMenu";
 
+    [Header("Player Death Game Over")]
+    [Tooltip("GameObject Panel Game Over saat player kehabisan HP ('GameOver(Player Mati)').")]
+    [SerializeField] private GameObject _playerDeathGameOverPanel;
+
+    [Header("Tutorial UI Settings")]
+    [Tooltip("Komponen atau GameObject Tutorial UI yang akan aktif setelah prolog selesai.")]
+    [SerializeField] private TutorialUI _tutorialUI;
+
+    [Header("Objective UI Settings")]
+    [Tooltip("Komponen ObjectiveManager untuk menampilkan teks tujuan / step pemain.")]
+    [SerializeField] private ObjectiveManager _objectiveManager;
+
     public GameObject WinPanel => _winPanel;
     public float WinPanelDelay => _winPanelDelay;
     public float WinDisplayDuration => _winDisplayDuration;
     public string MainMenuSceneName => _mainMenuSceneName;
+    public GameObject PlayerDeathGameOverPanel => _playerDeathGameOverPanel;
+    public TutorialUI TutorialUI => _tutorialUI;
+    public ObjectiveManager ObjectiveManager => _objectiveManager;
 
     [Header("Player Reference")]
     [Tooltip("Referensi ke PlayerController. Jika kosong, akan otomatis dicari di scene.")]
@@ -88,6 +103,9 @@ public class GameManager : MonoBehaviour
     {
         FindPlayerIfNeeded();
         FindTransitionIfNeeded();
+        FindPlayerDeathGameOverPanelIfNeeded();
+        FindTutorialUIIfNeeded();
+        FindObjectiveManagerIfNeeded();
 
         // Pastikan transisi dalam keadaan nonaktif di awal
         if (_transition != null)
@@ -99,6 +117,24 @@ public class GameManager : MonoBehaviour
         if (_dialoguePanel != null)
         {
             _dialoguePanel.SetActive(false);
+        }
+
+        // Pastikan panel GameOver player mati nonaktif di awal
+        if (_playerDeathGameOverPanel != null)
+        {
+            _playerDeathGameOverPanel.SetActive(false);
+        }
+
+        // Pastikan Tutorial UI nonaktif di awal saat prolog berjalan
+        if (_tutorialUI != null)
+        {
+            _tutorialUI.gameObject.SetActive(false);
+        }
+
+        // Pastikan Panel Tujuan nonaktif saat prolog berjalan
+        if (!_skipProlog && _objectiveManager != null)
+        {
+            _objectiveManager.HidePanel();
         }
 
         // Saat game pertama kali dimulai, cek apakah prolog dilewati
@@ -255,8 +291,8 @@ public class GameManager : MonoBehaviour
                 {
                     _isPrologueCompleteRunning = false;
 
-                    // Saat Fade Out selesai seluruhnya, mulai gameplay dan aktifkan player
-                    StartGameplayFlow();
+                    // Saat Fade Out selesai seluruhnya, cek apakah ada Tutorial UI sebelum memulai gameplay
+                    HandlePrologueFinished();
                 }
             );
         }
@@ -275,7 +311,7 @@ public class GameManager : MonoBehaviour
                 TimeManager.Instance.SetTimeTo10PM();
             }
 
-            StartGameplayFlow();
+            HandlePrologueFinished();
         }
     }
 
@@ -466,12 +502,15 @@ public class GameManager : MonoBehaviour
                 _isScenarioTransitionRunning = false;
                 // Setelah fade out selesai seluruhnya, aktifkan kembali player dan seluruh input pergerakannya
                 SetPlayerActive(true);
+                // Tujuan nomor 2: Temukan sumber aura mencurigakan
+                SetObjective(ObjectiveType.FindSuspiciousAura);
             });
         }
         else
         {
             _isScenarioTransitionRunning = false;
             SetPlayerActive(true);
+            SetObjective(ObjectiveType.FindSuspiciousAura);
         }
     }
 
@@ -502,6 +541,8 @@ public class GameManager : MonoBehaviour
         }
 
         SetPlayerActive(true);
+        // Tujuan nomor 3: Kalahkan iblis yang menghadangmu
+        SetObjective(ObjectiveType.DefeatBlockingDemon);
     }
 
     /// <summary>
@@ -530,6 +571,8 @@ public class GameManager : MonoBehaviour
         }
 
         SetPlayerActive(true);
+        // Tujuan nomor 3: Kalahkan iblis yang menghadangmu
+        SetObjective(ObjectiveType.DefeatBlockingDemon);
     }
 
     /// <summary>
@@ -583,6 +626,8 @@ public class GameManager : MonoBehaviour
         }
 
         SetPlayerActive(true);
+        // Tujuan nomor 4: Cari tubuh asli iblis di atap atau gerbong lain
+        SetObjective(ObjectiveType.FindRealBody);
     }
 
     /// <summary>
@@ -644,6 +689,8 @@ public class GameManager : MonoBehaviour
         }
 
         SetPlayerActive(true);
+        // Tujuan nomor 5: Kalahkan Kurotsuki
+        SetObjective(ObjectiveType.DefeatKurotsuki);
     }
 
     private int _loopCount = 0;
@@ -676,6 +723,9 @@ public class GameManager : MonoBehaviour
         }
 
         SetPlayerActive(false);
+
+        // Sembunyikan panel tujuan selama urutan time loop berlangsung
+        HideObjective();
 
         // Hentikan paksa seluruh dialog reguler
         Dialogue[] activeDialogues = FindObjectsOfType<Dialogue>(true);
@@ -917,6 +967,9 @@ public class GameManager : MonoBehaviour
         SetPlayerActive(true);
         _isTimeLoopRunning = false;
 
+        // Tujuan nomor 6: Temukan cara menghindari sihir tidur
+        SetObjective(ObjectiveType.AvoidSleepMagic);
+
         if (timeLoopDiag != null)
         {
             timeLoopDiag.gameObject.SetActive(false);
@@ -1017,10 +1070,43 @@ public class GameManager : MonoBehaviour
     // Alias untuk kompatibilitas script lain
     public void EndSittingScenario() => EndDialogueScenario();
 
+    private void HandlePrologueFinished()
+    {
+        FindTutorialUIIfNeeded();
+
+        if (_tutorialUI != null)
+        {
+            // Pastikan player tetap nonaktif saat tutorial tampil
+            SetPlayerActive(false);
+
+            // Buka Tutorial UI, lalu setelah selesai baru mulai gameplay
+            _tutorialUI.StartTutorial(onCompleteCallback: () =>
+            {
+                StartGameplayFlow();
+            });
+        }
+        else
+        {
+            StartGameplayFlow();
+        }
+    }
+
     private void StartGameplayFlow()
     {
         // Aktifkan kembali player dan seluruh input pergerakannya
         SetPlayerActive(true);
+
+        // Tampilkan teks tujuan:
+        // Percobaan pertama (loop 0) -> "Selidiki keadaan di dalam kereta."
+        // Setelah time loop (loop > 0) -> "Temukan cara menghindari sihir tidur."
+        if (_loopCount == 0)
+        {
+            SetObjective(ObjectiveType.InvestigateTrain);
+        }
+        else
+        {
+            SetObjective(ObjectiveType.AvoidSleepMagic);
+        }
     }
 
     /// <summary>
@@ -1086,6 +1172,7 @@ public class GameManager : MonoBehaviour
         if (_dialoguePanel != null)
         {
             _dialoguePanel.SetActive(false);
+            HideObjective();
         }
 
         GameObject goPanel = (timeLoopDiag != null) ? timeLoopDiag.GameOverPanel : null;
@@ -1252,6 +1339,7 @@ public class GameManager : MonoBehaviour
             }
 
             _dialoguePanel.SetActive(false);
+            HideObjective();
         }
 
         // 3. Jeda waktu (default 2 detik) setelah dialog kemenangan selesai
@@ -1386,6 +1474,211 @@ public class GameManager : MonoBehaviour
             yield return null;
         }
         cg.alpha = endAlpha;
+    }
+
+    private void FindPlayerDeathGameOverPanelIfNeeded()
+    {
+        if (_playerDeathGameOverPanel == null)
+        {
+            // 1. Cari melalui semua Canvas (mencakup objek aktif maupun inaktif)
+            Canvas[] canvases = FindObjectsOfType<Canvas>(true);
+            for (int i = 0; i < canvases.Length; i++)
+            {
+                Transform[] allChildren = canvases[i].GetComponentsInChildren<Transform>(true);
+                for (int j = 0; j < allChildren.Length; j++)
+                {
+                    if (allChildren[j] != null)
+                    {
+                        string cleanName = allChildren[j].gameObject.name.Replace(" ", "");
+                        if (cleanName.Equals("GameOver(PlayerMati)", System.StringComparison.OrdinalIgnoreCase))
+                        {
+                            _playerDeathGameOverPanel = allChildren[j].gameObject;
+                            break;
+                        }
+                    }
+                }
+                if (_playerDeathGameOverPanel != null) break;
+            }
+
+            // 2. Fallback pencarian di seluruh hierarki scene
+            if (_playerDeathGameOverPanel == null)
+            {
+                Transform[] allTransforms = Resources.FindObjectsOfTypeAll<Transform>();
+                for (int i = 0; i < allTransforms.Length; i++)
+                {
+                    if (allTransforms[i] != null && allTransforms[i].gameObject.scene.isLoaded)
+                    {
+                        string cleanName = allTransforms[i].gameObject.name.Replace(" ", "");
+                        if (cleanName.Equals("GameOver(PlayerMati)", System.StringComparison.OrdinalIgnoreCase))
+                        {
+                            _playerDeathGameOverPanel = allTransforms[i].gameObject;
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+
+        if (_playerDeathGameOverPanel != null && _playerDeathGameOverPanel.GetComponent<GameOverPlayerMatiUI>() == null)
+        {
+            _playerDeathGameOverPanel.AddComponent<GameOverPlayerMatiUI>();
+        }
+    }
+
+    /// <summary>
+    /// Menampilkan panel Game Over saat player kehabisan HP dan mati.
+    /// </summary>
+    public void ShowPlayerDeathGameOver()
+    {
+        FindPlayerDeathGameOverPanelIfNeeded();
+
+        if (_playerDeathGameOverPanel != null)
+        {
+            _playerDeathGameOverPanel.SetActive(true);
+            _playerDeathGameOverPanel.transform.SetAsLastSibling();
+
+            GameOverPlayerMatiUI ui = _playerDeathGameOverPanel.GetComponent<GameOverPlayerMatiUI>();
+            if (ui != null)
+            {
+                ui.ShowGameOver();
+            }
+        }
+        else if (GameOverPlayerMatiUI.Instance != null)
+        {
+            GameOverPlayerMatiUI.Instance.ShowGameOver();
+        }
+    }
+
+    /// <summary>
+    /// Menyembunyikan panel Game Over player mati.
+    /// </summary>
+    public void HidePlayerDeathGameOver()
+    {
+        if (_playerDeathGameOverPanel != null)
+        {
+            GameOverPlayerMatiUI ui = _playerDeathGameOverPanel.GetComponent<GameOverPlayerMatiUI>();
+            if (ui != null)
+            {
+                ui.HideGameOver();
+            }
+            else
+            {
+                _playerDeathGameOverPanel.SetActive(false);
+            }
+        }
+        else if (GameOverPlayerMatiUI.Instance != null)
+        {
+            GameOverPlayerMatiUI.Instance.HideGameOver();
+        }
+    }
+
+    private void FindTutorialUIIfNeeded()
+    {
+        if (_tutorialUI == null)
+        {
+            _tutorialUI = FindObjectOfType<TutorialUI>(true);
+        }
+
+        if (_tutorialUI == null)
+        {
+            Canvas[] canvases = FindObjectsOfType<Canvas>(true);
+            for (int i = 0; i < canvases.Length; i++)
+            {
+                Transform[] allChildren = canvases[i].GetComponentsInChildren<Transform>(true);
+                for (int j = 0; j < allChildren.Length; j++)
+                {
+                    if (allChildren[j] != null)
+                    {
+                        string cleanName = allChildren[j].gameObject.name.Replace(" ", "");
+                        if (cleanName.Equals("TutorialUI", System.StringComparison.OrdinalIgnoreCase))
+                        {
+                            _tutorialUI = allChildren[j].GetComponent<TutorialUI>();
+                            if (_tutorialUI == null)
+                            {
+                                _tutorialUI = allChildren[j].gameObject.AddComponent<TutorialUI>();
+                            }
+                            break;
+                        }
+                    }
+                }
+                if (_tutorialUI != null) break;
+            }
+        }
+    }
+
+    public void SetObjective(ObjectiveType type)
+    {
+        FindObjectiveManagerIfNeeded();
+        if (_objectiveManager != null)
+        {
+            _objectiveManager.SetObjective(type);
+        }
+    }
+
+    public void SetObjective(int stepNumber)
+    {
+        FindObjectiveManagerIfNeeded();
+        if (_objectiveManager != null)
+        {
+            _objectiveManager.SetObjective(stepNumber);
+        }
+    }
+
+    public void HideObjective()
+    {
+        FindObjectiveManagerIfNeeded();
+        if (_objectiveManager != null)
+        {
+            _objectiveManager.HidePanel();
+        }
+    }
+
+    private void FindObjectiveManagerIfNeeded()
+    {
+        if (_objectiveManager == null)
+        {
+            _objectiveManager = ObjectiveManager.Instance ?? FindObjectOfType<ObjectiveManager>(true);
+        }
+
+        if (_objectiveManager == null)
+        {
+            Canvas[] canvases = FindObjectsOfType<Canvas>(true);
+            for (int i = 0; i < canvases.Length; i++)
+            {
+                Transform[] allChildren = canvases[i].GetComponentsInChildren<Transform>(true);
+                for (int j = 0; j < allChildren.Length; j++)
+                {
+                    if (allChildren[j] != null)
+                    {
+                        string cleanName = allChildren[j].gameObject.name.Replace(" ", "");
+                        if (cleanName.Equals("Tujuan", System.StringComparison.OrdinalIgnoreCase))
+                        {
+                            _objectiveManager = allChildren[j].GetComponent<ObjectiveManager>();
+                            if (_objectiveManager == null)
+                            {
+                                _objectiveManager = allChildren[j].gameObject.AddComponent<ObjectiveManager>();
+                            }
+                            break;
+                        }
+                    }
+                }
+                if (_objectiveManager != null) break;
+            }
+        }
+    }
+
+    [ContextMenu("Test Start Tutorial")]
+    public void TestStartTutorial()
+    {
+        FindTutorialUIIfNeeded();
+        if (_tutorialUI != null)
+        {
+            SetPlayerActive(false);
+            _tutorialUI.StartTutorial(onCompleteCallback: () =>
+            {
+                StartGameplayFlow();
+            });
+        }
     }
 
     /// <summary>

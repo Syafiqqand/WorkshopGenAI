@@ -7,7 +7,7 @@ public class PrologManager : MonoBehaviour
 {
     public enum Speaker
     {
-        Yumo,
+        Ren,
         Ketua
     }
 
@@ -30,8 +30,8 @@ public class PrologManager : MonoBehaviour
     [SerializeField] private TMP_Text _speakerNameText;
 
     [Header("Character Images")]
-    [Tooltip("Image UI untuk karakter Yumo.")]
-    [SerializeField] private Image _imageYumo;
+    [Tooltip("Image UI untuk karakter Ren.")]
+    [SerializeField] private Image _imageRen;
 
     [Tooltip("Image UI untuk karakter Ketua.")]
     [SerializeField] private Image _imageKetua;
@@ -47,25 +47,25 @@ public class PrologManager : MonoBehaviour
     [SerializeField] private Color _inactiveSpeakerColor = new Color(0.45f, 0.45f, 0.45f, 0.8f);
 
     [Header("Dialog List")]
-    [Tooltip("Daftar dialog berurutan. Setiap elemen memiliki dropdown pemilihan pembicara (Yumo / Ketua) dan isi teks.")]
+    [Tooltip("Daftar dialog berurutan. Setiap elemen memiliki dropdown pemilihan pembicara (Ren / Ketua) dan isi teks.")]
     [SerializeField] private DialogLine[] _dialogLines = new DialogLine[]
     {
-        new DialogLine { Speaker = Speaker.Yumo, Text = "Ketua, saya sudah datang untuk menerima penugasan." },
+        new DialogLine { Speaker = Speaker.Ren, Text = "Ketua, saya sudah datang untuk menerima penugasan." },
         new DialogLine { Speaker = Speaker.Ketua, Text = "Bagus. Ada sebuah kereta malam yang membutuhkan penyelidikan dari korps kita." },
-        new DialogLine { Speaker = Speaker.Yumo, Text = "Apa yang harus saya lakukan di sana, Ketua?" },
+        new DialogLine { Speaker = Speaker.Ren, Text = "Apa yang harus saya lakukan di sana, Ketua?" },
         new DialogLine { Speaker = Speaker.Ketua, Text = "Naiklah ke kereta itu, selidiki gangguan yang terjadi, lalu hentikan sumber ancamannya." },
-        new DialogLine { Speaker = Speaker.Yumo, Text = "Dimengerti. Saya akan menyelesaikan tugas ini." },
+        new DialogLine { Speaker = Speaker.Ren, Text = "Dimengerti. Saya akan menyelesaikan tugas ini." },
         new DialogLine { Speaker = Speaker.Ketua, Text = "Sebelum berangkat, bawa jam tangan antik ini. Pakailah selama menjalankan misi." },
-        new DialogLine { Speaker = Speaker.Yumo, Text = "Jam tangan antik? Baik, Ketua. Saya akan memakainya." },
+        new DialogLine { Speaker = Speaker.Ren, Text = "Jam tangan antik? Baik, Ketua. Saya akan memakainya." },
         new DialogLine { Speaker = Speaker.Ketua, Text = "Berangkatlah. Tetap waspada dan jangan bertindak gegabah." },
-        new DialogLine { Speaker = Speaker.Yumo, Text = "Saya mengerti. Saya berangkat sekarang." }
+        new DialogLine { Speaker = Speaker.Ren, Text = "Saya mengerti. Saya berangkat sekarang." }
     };
 
     [Header("Dialog Jam")]
     [Tooltip("GameObject panel/image jam tangan yang ditampilkan saat dialog jam.")]
     [SerializeField] private GameObject _panelImageJamTangan;
 
-    [Tooltip("Daftar teks dialog untuk dialog jam (monolog Yumo setelah diberi jam antik).")]
+    [Tooltip("Daftar teks dialog untuk dialog jam (monolog Ren setelah diberi jam antik).")]
     [TextArea(2, 5)]
     [SerializeField] private string[] _clockDialogLines = new string[]
     {
@@ -237,8 +237,8 @@ public class PrologManager : MonoBehaviour
         _currentPhase = ProloguePhase.DialogJam;
         _clockLineIndex = 0;
 
-        // Nonaktifkan gambar karakter Yumo dan Ketua
-        if (_imageYumo != null) _imageYumo.gameObject.SetActive(false);
+        // Nonaktifkan gambar karakter Ren dan Ketua
+        if (_imageRen != null) _imageRen.gameObject.SetActive(false);
         if (_imageKetua != null) _imageKetua.gameObject.SetActive(false);
 
         // Hanya aktifkan panel image jam tangan, name text, dan isi text dialog
@@ -248,7 +248,7 @@ public class PrologManager : MonoBehaviour
         if (_speakerNameText != null)
         {
             _speakerNameText.gameObject.SetActive(true);
-            _speakerNameText.text = "Yumo";
+            _speakerNameText.text = "Ren";
         }
 
         if (_dialogText != null)
@@ -294,10 +294,10 @@ public class PrologManager : MonoBehaviour
             return;
         }
 
-        // Pastikan nama pembicara tetap "Yumo" sepanjang dialog jam
+        // Pastikan nama pembicara tetap "Ren" sepanjang dialog jam
         if (_speakerNameText != null)
         {
-            _speakerNameText.text = "Yumo";
+            _speakerNameText.text = "Ren";
         }
 
         StartTyping(_clockDialogLines[_clockLineIndex]);
@@ -360,34 +360,34 @@ public class PrologManager : MonoBehaviour
 
     private void UpdateSpeakerVisual(Speaker speaker)
     {
-        bool isYumo = speaker == Speaker.Yumo;
+        bool isRen = speaker == Speaker.Ren;
 
         if (_hideInactiveSpeaker)
         {
-            if (_imageYumo != null) _imageYumo.gameObject.SetActive(isYumo);
-            if (_imageKetua != null) _imageKetua.gameObject.SetActive(!isYumo);
+            if (_imageRen != null) _imageRen.gameObject.SetActive(isRen);
+            if (_imageKetua != null) _imageKetua.gameObject.SetActive(!isRen);
         }
         else
         {
             // Sorot karakter yang aktif berbicara, dan redupkan karakter yang tidak berbicara
-            if (_imageYumo != null)
+            if (_imageRen != null)
             {
-                _imageYumo.gameObject.SetActive(true);
-                _imageYumo.color = isYumo ? _activeSpeakerColor : _inactiveSpeakerColor;
-                _imageYumo.transform.localScale = isYumo ? Vector3.one * 1.05f : Vector3.one;
+                _imageRen.gameObject.SetActive(true);
+                _imageRen.color = isRen ? _activeSpeakerColor : _inactiveSpeakerColor;
+                _imageRen.transform.localScale = isRen ? Vector3.one * 1.05f : Vector3.one;
             }
 
             if (_imageKetua != null)
             {
                 _imageKetua.gameObject.SetActive(true);
-                _imageKetua.color = !isYumo ? _activeSpeakerColor : _inactiveSpeakerColor;
-                _imageKetua.transform.localScale = !isYumo ? Vector3.one * 1.05f : Vector3.one;
+                _imageKetua.color = !isRen ? _activeSpeakerColor : _inactiveSpeakerColor;
+                _imageKetua.transform.localScale = !isRen ? Vector3.one * 1.05f : Vector3.one;
             }
         }
 
         if (_speakerNameText != null)
         {
-            _speakerNameText.text = isYumo ? "Yumo" : "Ketua";
+            _speakerNameText.text = isRen ? "Ren" : "Ketua";
         }
     }
 

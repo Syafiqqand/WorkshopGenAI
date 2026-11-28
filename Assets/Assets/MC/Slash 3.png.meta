@@ -110,7 +110,7 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: Yumo_Attack_Slash3_Thrust_5Frames_4096x681_0
+      name: Ren_Attack_Slash3_Thrust_5Frames_4096x681_0
       rect:
         serializedVersion: 2
         x: 92
@@ -131,7 +131,7 @@ TextureImporter:
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Yumo_Attack_Slash3_Thrust_5Frames_4096x681_1
+      name: Ren_Attack_Slash3_Thrust_5Frames_4096x681_1
       rect:
         serializedVersion: 2
         x: 933
@@ -152,7 +152,7 @@ TextureImporter:
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Yumo_Attack_Slash3_Thrust_5Frames_4096x681_2
+      name: Ren_Attack_Slash3_Thrust_5Frames_4096x681_2
       rect:
         serializedVersion: 2
         x: 1759
@@ -173,7 +173,7 @@ TextureImporter:
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Yumo_Attack_Slash3_Thrust_5Frames_4096x681_3
+      name: Ren_Attack_Slash3_Thrust_5Frames_4096x681_3
       rect:
         serializedVersion: 2
         x: 2558
@@ -194,7 +194,7 @@ TextureImporter:
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Yumo_Attack_Slash3_Thrust_5Frames_4096x681_4
+      name: Ren_Attack_Slash3_Thrust_5Frames_4096x681_4
       rect:
         serializedVersion: 2
         x: 3370
@@ -225,11 +225,11 @@ TextureImporter:
     weights: []
     secondaryTextures: []
     nameFileIdTable:
-      Yumo_Attack_Slash3_Thrust_5Frames_4096x681_0: -1696796806
-      Yumo_Attack_Slash3_Thrust_5Frames_4096x681_1: -534859861
-      Yumo_Attack_Slash3_Thrust_5Frames_4096x681_2: 992622738
-      Yumo_Attack_Slash3_Thrust_5Frames_4096x681_3: -573063754
-      Yumo_Attack_Slash3_Thrust_5Frames_4096x681_4: -383056831
+      Ren_Attack_Slash3_Thrust_5Frames_4096x681_0: -1696796806
+      Ren_Attack_Slash3_Thrust_5Frames_4096x681_1: -534859861
+      Ren_Attack_Slash3_Thrust_5Frames_4096x681_2: 992622738
+      Ren_Attack_Slash3_Thrust_5Frames_4096x681_3: -573063754
+      Ren_Attack_Slash3_Thrust_5Frames_4096x681_4: -383056831
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 
