@@ -36,6 +36,13 @@ public class PrologManager : MonoBehaviour
     [Tooltip("Image UI untuk karakter Ketua.")]
     [SerializeField] private Image _imageKetua;
 
+    [Header("Dialogue Box & Delay Settings")]
+    [Tooltip("GameObject background dialog (Textbox) yang ikut disembunyikan sebelum dialog pertama muncul.")]
+    [SerializeField] private GameObject _dialogueBox;
+
+    [Tooltip("Jeda waktu (detik) setelah masuk gameplay sebelum karakter, bg dialog, dan dialog muncul.")]
+    [SerializeField] private float _initialDialogueDelay = 2.0f;
+
     [Header("Speaker Display Style")]
     [Tooltip("Jika dicentang, karakter yang tidak sedang bicara akan disembunyikan. Jika tidak dicentang, akan digelapkan (dimmed).")]
     [SerializeField] private bool _hideInactiveSpeaker = false;
@@ -97,7 +104,15 @@ public class PrologManager : MonoBehaviour
     private int _clockLineIndex = 0;
     private bool _isTyping = false;
     private bool _isTransitioning = false;
+    private bool _hasStarted = false;
+    private bool _isExternallyControlled = false;
     private Coroutine _typingCoroutine;
+    private Coroutine _delayCoroutine;
+
+    private void Awake()
+    {
+        EnsureDialogueBoxReference();
+    }
 
     private void Start()
     {
@@ -107,9 +122,64 @@ public class PrologManager : MonoBehaviour
             return;
         }
 
-        if (_autoStartOnAwake)
+        if (_autoStartOnAwake && !_hasStarted && !_isExternallyControlled)
         {
-            StartPrologue();
+            StartPrologue(useInitialDelay: true);
+        }
+    }
+
+    private void EnsureDialogueBoxReference()
+    {
+        if (_dialogueBox == null)
+        {
+            Transform tb = transform.Find("Textbox");
+            if (tb == null) tb = transform.Find("TextBox");
+            if (tb != null)
+            {
+                _dialogueBox = tb.gameObject;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Menyembunyikan seluruh elemen dialog (asset karakter, bg dialog/textbox, nama, dan teks dialog)
+    /// agar saat awal masuk scene hanya background prolog yang tampil sebelum jeda 2 detik selesai.
+    /// </summary>
+    public void PrepareInitialHiddenState()
+    {
+        _isExternallyControlled = true;
+        _isTransitioning = true;
+        _isTyping = false;
+
+        if (_delayCoroutine != null)
+        {
+            StopCoroutine(_delayCoroutine);
+            _delayCoroutine = null;
+        }
+
+        if (_typingCoroutine != null)
+        {
+            StopCoroutine(_typingCoroutine);
+            _typingCoroutine = null;
+        }
+
+        EnsureDialogueBoxReference();
+
+        if (_imageRen != null) _imageRen.gameObject.SetActive(false);
+        if (_imageKetua != null) _imageKetua.gameObject.SetActive(false);
+        if (_dialogueBox != null) _dialogueBox.SetActive(false);
+        if (_panelImageJamTangan != null) _panelImageJamTangan.SetActive(false);
+
+        if (_speakerNameText != null)
+        {
+            _speakerNameText.text = "";
+            _speakerNameText.gameObject.SetActive(false);
+        }
+
+        if (_dialogText != null)
+        {
+            _dialogText.text = "";
+            _dialogText.gameObject.SetActive(false);
         }
     }
 
@@ -119,11 +189,20 @@ public class PrologManager : MonoBehaviour
     }
 
     /// <summary>
-    /// Memulai alur prolog dari dialog karakter pertama.
+    /// Memulai alur prolog (secara default menunggu jeda awal terlebih dahulu sebelum memunculkan dialog).
     /// </summary>
     public void StartPrologue()
     {
-        _isTransitioning = false;
+        StartPrologue(useInitialDelay: true);
+    }
+
+    /// <summary>
+    /// Memulai alur prolog dari dialog karakter pertama dengan opsi jeda awal sebelum UI dialog muncul.
+    /// </summary>
+    public void StartPrologue(bool useInitialDelay)
+    {
+        _hasStarted = true;
+        _isExternallyControlled = true;
 
         // Pastikan player dan input gameplay tidak aktif selama prolog
         if (GameManager.Instance != null)
@@ -135,10 +214,43 @@ public class PrologManager : MonoBehaviour
         _currentLineIndex = 0;
         _clockLineIndex = 0;
 
+        if (useInitialDelay && _initialDialogueDelay > 0f)
+        {
+            PrepareInitialHiddenState();
+            _delayCoroutine = StartCoroutine(DelayedStartDialogueRoutine(_initialDialogueDelay));
+        }
+        else
+        {
+            BeginFirstDialogue();
+        }
+    }
+
+    private IEnumerator DelayedStartDialogueRoutine(float delay)
+    {
+        yield return new WaitForSeconds(delay);
+        _delayCoroutine = null;
+        BeginFirstDialogue();
+    }
+
+    private void BeginFirstDialogue()
+    {
+        EnsureDialogueBoxReference();
+        _isTransitioning = false;
+
         // Sembunyikan panel image jam tangan di awal dialog karakter
         if (_panelImageJamTangan != null)
         {
             _panelImageJamTangan.SetActive(false);
+        }
+
+        if (_dialogueBox != null)
+        {
+            _dialogueBox.SetActive(true);
+        }
+
+        if (_speakerNameText != null)
+        {
+            _speakerNameText.gameObject.SetActive(true);
         }
 
         if (_dialogText != null)
@@ -241,7 +353,9 @@ public class PrologManager : MonoBehaviour
         if (_imageRen != null) _imageRen.gameObject.SetActive(false);
         if (_imageKetua != null) _imageKetua.gameObject.SetActive(false);
 
-        // Hanya aktifkan panel image jam tangan, name text, dan isi text dialog
+        // Hanya aktifkan panel image jam tangan, bg dialog, name text, dan isi text dialog
+        EnsureDialogueBoxReference();
+        if (_dialogueBox != null) _dialogueBox.SetActive(true);
         if (_panelImageJamTangan != null) _panelImageJamTangan.SetActive(true);
         if (_dialogText != null) _dialogText.gameObject.SetActive(true);
 

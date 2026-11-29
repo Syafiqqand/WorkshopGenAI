@@ -1,4 +1,5 @@
 using System.Collections;
+using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
@@ -35,8 +36,14 @@ public class GameManager : MonoBehaviour
     [Tooltip("Jeda waktu sebelum panel Win muncul setelah Enemy Real kalah (detik). Selama jeda ini, input player sudah mati.")]
     [SerializeField] private float _winPanelDelay = 2.0f;
 
-    [Tooltip("Durasi panel Win aktif sebelum transisi fade out dan kembali ke Main Menu (detik).")]
+    [Tooltip("Durasi panel Win aktif sebelum teks 'Press F to return to Main Menu' muncul (detik).")]
     [SerializeField] private float _winDisplayDuration = 3.0f;
+
+    [Tooltip("Objek teks 'Press \"F\" to return to Main Menu' pada Panel Win.")]
+    [SerializeField] private TMP_Text _winPromptText;
+
+    [Tooltip("Durasi setengah siklus kedip teks prompt Win (detik). Makin besar makin lama kedipnya.")]
+    [SerializeField] private float _winPromptBlinkHalfPeriod = 1.1f;
 
     [Tooltip("Nama scene Main Menu yang akan dimuat setelah kemenangan.")]
     [SerializeField] private string _mainMenuSceneName = "MainMenu";
@@ -69,6 +76,7 @@ public class GameManager : MonoBehaviour
     private bool _isPrologueCompleteRunning = false;
     private bool _isScenarioTransitionRunning = false;
     private bool _hasAnyKloningDied = false;
+    private bool _playEntryFadeOutOnStart = false;
 
     public bool HasAnyKloningDied => _hasAnyKloningDied;
 
@@ -97,6 +105,12 @@ public class GameManager : MonoBehaviour
 
         FindPlayerIfNeeded();
         FindTransitionIfNeeded();
+
+        _playEntryFadeOutOnStart = MainMenuManager.ConsumeEntryFadeOutFlag();
+        if (_playEntryFadeOutOnStart && _transition != null)
+        {
+            _transition.SetBlackScreenImmediate();
+        }
     }
 
     private void Start()
@@ -107,8 +121,8 @@ public class GameManager : MonoBehaviour
         FindTutorialUIIfNeeded();
         FindObjectiveManagerIfNeeded();
 
-        // Pastikan transisi dalam keadaan nonaktif di awal
-        if (_transition != null)
+        // Pastikan transisi dalam keadaan nonaktif di awal, kecuali baru berpindah dari Main Menu
+        if (_transition != null && !_playEntryFadeOutOnStart)
         {
             _transition.gameObject.SetActive(false);
         }
@@ -137,6 +151,50 @@ public class GameManager : MonoBehaviour
             _objectiveManager.HidePanel();
         }
 
+        if (_playEntryFadeOutOnStart && _transition != null)
+        {
+            _playEntryFadeOutOnStart = false;
+
+            if (_skipProlog || _prologueObject == null)
+            {
+                if (_prologueObject != null)
+                {
+                    _prologueObject.SetActive(false);
+                }
+
+                if (TimeManager.Instance != null)
+                {
+                    TimeManager.Instance.SetClockIconActive(true);
+                    TimeManager.Instance.SetTimeTo10PM();
+                }
+
+                if (AudioManager.Instance != null)
+                {
+                    AudioManager.Instance.PlayBgm(AudioManager.BgmType.AfterPrologue);
+                }
+
+                _transition.PlayFadeOut(onComplete: () => StartGameplayFlow());
+            }
+            else
+            {
+                SetPlayerActive(false);
+                _prologueObject.SetActive(true);
+
+                PrologManager prologManager = GetPrologManager();
+                if (prologManager != null)
+                {
+                    // Sembunyikan karakter, bg dialog, dan teks dialog agar saat Fade Out hanya BG prolog yang tampil
+                    prologManager.PrepareInitialHiddenState();
+                }
+
+                _transition.PlayFadeOut(onComplete: () =>
+                {
+                    StartPrologueFlow();
+                });
+            }
+            return;
+        }
+
         // Saat game pertama kali dimulai, cek apakah prolog dilewati
         if (_skipProlog)
         {
@@ -149,6 +207,11 @@ public class GameManager : MonoBehaviour
             {
                 TimeManager.Instance.SetClockIconActive(true);
                 TimeManager.Instance.SetTimeTo10PM();
+            }
+
+            if (AudioManager.Instance != null)
+            {
+                AudioManager.Instance.PlayBgm(AudioManager.BgmType.AfterPrologue);
             }
 
             StartGameplayFlow();
@@ -164,6 +227,12 @@ public class GameManager : MonoBehaviour
                 TimeManager.Instance.SetClockIconActive(true);
                 TimeManager.Instance.SetTimeTo10PM();
             }
+
+            if (AudioManager.Instance != null)
+            {
+                AudioManager.Instance.PlayBgm(AudioManager.BgmType.AfterPrologue);
+            }
+
             StartGameplayFlow();
         }
     }
@@ -178,7 +247,7 @@ public class GameManager : MonoBehaviour
         PrologManager prologManager = GetPrologManager();
         if (prologManager != null)
         {
-            prologManager.StartPrologue();
+            prologManager.StartPrologue(useInitialDelay: true);
         }
     }
 
@@ -268,6 +337,12 @@ public class GameManager : MonoBehaviour
 
         // Tetap pastikan player dan input nonaktif selama animasi transisi berjalan
         SetPlayerActive(false);
+
+        // Langsung putar BGM Setelah Prolog saat transisi setelah prolog dimulai (aktif saat Tutorial UI)
+        if (AudioManager.Instance != null)
+        {
+            AudioManager.Instance.PlayBgm(AudioManager.BgmType.AfterPrologue);
+        }
 
         if (_transition != null)
         {
@@ -410,6 +485,12 @@ public class GameManager : MonoBehaviour
                 TimeManager.Instance.SetTime(targetHour, targetMinute);
             }
 
+            // Mulai BGM Setelah Time Skip (penumpang tertidur & aura iblis muncul)
+            if (AudioManager.Instance != null)
+            {
+                AudioManager.Instance.PlayBgm(AudioManager.BgmType.AfterTimeSkip);
+            }
+
             // 3. Jeda 2 detik saat layar hitam sesuai permintaan
             yield return new WaitForSeconds(2f);
 
@@ -441,6 +522,11 @@ public class GameManager : MonoBehaviour
             if (TimeManager.Instance != null)
             {
                 TimeManager.Instance.SetTime(targetHour, targetMinute);
+            }
+
+            if (AudioManager.Instance != null)
+            {
+                AudioManager.Instance.PlayBgm(AudioManager.BgmType.AfterTimeSkip);
             }
 
             yield return new WaitForSeconds(2f);
@@ -520,6 +606,12 @@ public class GameManager : MonoBehaviour
     public void StartEnemyKloningDialogue()
     {
         SetPlayerActive(false);
+
+        if (AudioManager.Instance != null)
+        {
+            AudioManager.Instance.PlayBgm(AudioManager.BgmType.FightKloningan);
+        }
+
         OpenDialoguePanel(Dialogue.ScenarioType.EnemyKloning1);
     }
 
@@ -543,6 +635,11 @@ public class GameManager : MonoBehaviour
         SetPlayerActive(true);
         // Tujuan nomor 3: Kalahkan iblis yang menghadangmu
         SetObjective(ObjectiveType.DefeatBlockingDemon);
+
+        if (AudioManager.Instance != null)
+        {
+            AudioManager.Instance.PlayBgm(AudioManager.BgmType.FightKloningan);
+        }
     }
 
     /// <summary>
@@ -551,6 +648,12 @@ public class GameManager : MonoBehaviour
     public void StartEnemyKloning2Dialogue()
     {
         SetPlayerActive(false);
+
+        if (AudioManager.Instance != null)
+        {
+            AudioManager.Instance.PlayBgm(AudioManager.BgmType.FightKloningan);
+        }
+
         OpenDialoguePanel(Dialogue.ScenarioType.EnemyKloning2);
     }
 
@@ -573,6 +676,11 @@ public class GameManager : MonoBehaviour
         SetPlayerActive(true);
         // Tujuan nomor 3: Kalahkan iblis yang menghadangmu
         SetObjective(ObjectiveType.DefeatBlockingDemon);
+
+        if (AudioManager.Instance != null)
+        {
+            AudioManager.Instance.PlayBgm(AudioManager.BgmType.FightKloningan);
+        }
     }
 
     /// <summary>
@@ -628,6 +736,11 @@ public class GameManager : MonoBehaviour
         SetPlayerActive(true);
         // Tujuan nomor 4: Cari tubuh asli iblis di atap atau gerbong lain
         SetObjective(ObjectiveType.FindRealBody);
+
+        if (AudioManager.Instance != null)
+        {
+            AudioManager.Instance.PlayBgm(AudioManager.BgmType.AfterTimeSkip);
+        }
     }
 
     /// <summary>
@@ -669,6 +782,12 @@ public class GameManager : MonoBehaviour
     public void StartEnemyRealBattleDialogue()
     {
         SetPlayerActive(false);
+
+        if (AudioManager.Instance != null)
+        {
+            AudioManager.Instance.PlayBgm(AudioManager.BgmType.FightKurotsuki);
+        }
+
         OpenDialoguePanel(Dialogue.ScenarioType.EnemyRealBattle);
     }
 
@@ -691,6 +810,11 @@ public class GameManager : MonoBehaviour
         SetPlayerActive(true);
         // Tujuan nomor 5: Kalahkan Kurotsuki
         SetObjective(ObjectiveType.DefeatKurotsuki);
+
+        if (AudioManager.Instance != null)
+        {
+            AudioManager.Instance.PlayBgm(AudioManager.BgmType.FightKurotsuki);
+        }
     }
 
     private int _loopCount = 0;
@@ -801,6 +925,13 @@ public class GameManager : MonoBehaviour
         // =========================================================================
         // LANGKAH 2: Transisi biasa (Fade In saja dan stay di frame terakhir Fade In)
         // =========================================================================
+        // Putar BGM Time Loop sejak layar transisi mulai gelap
+        if (AudioManager.Instance != null)
+        {
+            AudioManager.Instance.ResetBgmVolumeScaleImmediate();
+            AudioManager.Instance.PlayBgm(AudioManager.BgmType.TimeLoop);
+        }
+
         if (regularTrans != null)
         {
             regularTrans.gameObject.SetActive(true);
@@ -927,6 +1058,12 @@ public class GameManager : MonoBehaviour
         // LANGKAH 7: Mainkan animasi transisi Time Loop Fade Out
         // Player sudah reset semua stat & spawn di Gerbong 2 Depan untuk mengulang game
         // =========================================================================
+        // Kembali ke BGM Setelah Prolog saat waktu di-reset ke pukul 22:00
+        if (AudioManager.Instance != null)
+        {
+            AudioManager.Instance.PlayBgm(AudioManager.BgmType.AfterPrologue);
+        }
+
         if (timeLoopTrans != null)
         {
             bool timeLoopFadeOutDone = false;
@@ -1216,6 +1353,12 @@ public class GameManager : MonoBehaviour
                 imgRenderer.enabled = true;
             }
 
+            // Putar SFX Jarum Jam (TimeLoop) saat gambar ke-3 (index 2) dimainkan
+            if (i == 2 && AudioManager.Instance != null)
+            {
+                AudioManager.Instance.PlayClockTickTimeLoopSfx();
+            }
+
             // Fade In alpha 0 -> 1
             yield return StartCoroutine(FadeCanvasGroupRoutine(cg, 0f, 1f, fadeDuration));
 
@@ -1249,6 +1392,13 @@ public class GameManager : MonoBehaviour
         if (TimeManager.Instance != null)
         {
             TimeManager.Instance.IsTimeRunning = false;
+        }
+
+        // Putar BGM Kemenangan
+        if (AudioManager.Instance != null)
+        {
+            AudioManager.Instance.ResetBgmVolumeScaleImmediate();
+            AudioManager.Instance.PlayBgm(AudioManager.BgmType.Win);
         }
 
         // 3. Hentikan AI musuh-musuh lain (kloningan) jika masih ada di scene
@@ -1313,6 +1463,13 @@ public class GameManager : MonoBehaviour
             TimeManager.Instance.IsTimeRunning = false;
         }
 
+        // Putar BGM Kemenangan
+        if (AudioManager.Instance != null)
+        {
+            AudioManager.Instance.ResetBgmVolumeScaleImmediate();
+            AudioManager.Instance.PlayBgm(AudioManager.BgmType.Win);
+        }
+
         // 2. Tampilkan Dialog Kemenangan (ScenarioType.Win) sesaat setelah animasi mati musuh selesai
         _isWinDialogueFinished = false;
         Dialogue diag = null;
@@ -1361,6 +1518,12 @@ public class GameManager : MonoBehaviour
             _winPanel.SetActive(true);
             _winPanel.transform.SetAsLastSibling();
 
+            TMP_Text promptText = EnsureWinPromptText();
+            if (promptText != null)
+            {
+                promptText.gameObject.SetActive(false);
+            }
+
             CanvasGroup cg = EnsureCanvasGroup(_winPanel);
             if (cg != null)
             {
@@ -1390,10 +1553,34 @@ public class GameManager : MonoBehaviour
                 yield return StartCoroutine(FadeCanvasGroupRoutine(cg, 0f, 1f, 0.8f));
             }
 
-            // Durasi 3 detik saat panel Win aktif
+            // Tunggu 3 detik saat image Win aktif sebelum memunculkan teks prompt kembali
             if (_winDisplayDuration > 0f)
             {
                 yield return new WaitForSeconds(_winDisplayDuration);
+            }
+
+            // Tampilkan teks "Press "F" to return to Main Menu" dengan efek kedip lambat dan tunggu tombol F
+            Coroutine blinkCoroutine = null;
+            if (promptText != null)
+            {
+                promptText.gameObject.SetActive(true);
+                blinkCoroutine = StartCoroutine(BlinkWinPromptRoutine(promptText));
+            }
+
+            while (!Input.GetKeyDown(KeyCode.F))
+            {
+                yield return null;
+            }
+
+            if (blinkCoroutine != null)
+            {
+                StopCoroutine(blinkCoroutine);
+            }
+            if (promptText != null)
+            {
+                Color c = promptText.color;
+                c.a = 1f;
+                promptText.color = c;
             }
 
             // Transisi Fade Out sebelum kembali ke Main Menu
@@ -1437,10 +1624,47 @@ public class GameManager : MonoBehaviour
         else
         {
             yield return new WaitForSeconds(_winDisplayDuration);
+            while (!Input.GetKeyDown(KeyCode.F))
+            {
+                yield return null;
+            }
             if (!string.IsNullOrEmpty(_mainMenuSceneName))
             {
                 SceneManager.LoadScene(_mainMenuSceneName);
             }
+        }
+    }
+
+    private TMP_Text EnsureWinPromptText()
+    {
+        if (_winPromptText != null) return _winPromptText;
+
+        if (_winPanel != null)
+        {
+            _winPromptText = _winPanel.GetComponentInChildren<TMP_Text>(true);
+        }
+
+        return _winPromptText;
+    }
+
+    private IEnumerator BlinkWinPromptRoutine(TMP_Text promptText)
+    {
+        if (promptText == null) yield break;
+
+        float halfPeriod = Mathf.Max(0.2f, _winPromptBlinkHalfPeriod);
+        float elapsed = 0f;
+
+        while (true)
+        {
+            elapsed += Time.deltaTime;
+            float t = Mathf.PingPong(elapsed / halfPeriod, 1f);
+            float alpha = Mathf.SmoothStep(1f, 0.12f, t);
+
+            Color c = promptText.color;
+            c.a = alpha;
+            promptText.color = c;
+
+            yield return null;
         }
     }
 

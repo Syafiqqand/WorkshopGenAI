@@ -85,7 +85,7 @@ public class TimeLoopDialogue : MonoBehaviour
     {
         new Dialogue.DialogueLine { Speaker = Dialogue.Speaker.JamTanganAntikJam12, Text = "Jarumnya... tepat di angka dua belas." },
         new Dialogue.DialogueLine { Speaker = Dialogue.Speaker.RenPanik, Text = "Apa yang terjadi?! Kegelapan merambat ke seluruh gerbong!" },
-        new Dialogue.DialogueLine { Speaker = Dialogue.Speaker.Kurotsuki, Text = "Terlambat, Ren. Tengah malam telah tiba. Kereta ini akhirnya menjadi milikku sepenuhnya!" },
+        new Dialogue.DialogueLine { Speaker = Dialogue.Speaker.Kurotsuki, Text = "Terlambat, bocah sialan. Tengah malam telah tiba. Kereta ini akhirnya menjadi milikku sepenuhnya!" },
         new Dialogue.DialogueLine { Speaker = Dialogue.Speaker.RenPanik, Text = "Tidak! Para penumpang... aku gagal menyelamatkan mereka!" },
         new Dialogue.DialogueLine { Speaker = Dialogue.Speaker.Kurotsuki, Text = "Mereka akan lenyap bersama kereta ini. Dan kau tak akan mampu menghentikannya." },
         new Dialogue.DialogueLine { Speaker = Dialogue.Speaker.RenPanik, Text = "Aku... tak bisa bergerak... semuanya menjadi gelap...!" }

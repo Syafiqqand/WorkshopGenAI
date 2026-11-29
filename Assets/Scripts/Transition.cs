@@ -1,12 +1,16 @@
 using System;
 using System.Collections;
 using UnityEngine;
+using UnityEngine.UI;
 
 public class Transition : MonoBehaviour
 {
     [Header("Animator Reference")]
     [Tooltip("Komponen Animator yang berisi state animasi Fade In dan Fade Out.")]
     [SerializeField] private Animator _animator;
+
+    [Tooltip("Komponen Image overlay transisi (opsional, dicari otomatis jika kosong).")]
+    [SerializeField] private Image _transitionImage;
 
     [Header("Animation State Names")]
     [Tooltip("Nama state animasi Fade In di Animator Controller.")]
@@ -33,6 +37,38 @@ public class Transition : MonoBehaviour
             {
                 _animator = GetComponentInChildren<Animator>(true);
             }
+        }
+
+        EnsureImageReference();
+    }
+
+    private void EnsureImageReference()
+    {
+        if (_transitionImage == null)
+        {
+            _transitionImage = GetComponent<Image>();
+            if (_transitionImage == null)
+            {
+                _transitionImage = GetComponentInChildren<Image>(true);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Langsung menampilkan layar hitam penuh (alpha = 1) tanpa menunggu satu frame animator.
+    /// Berguna saat baru berpindah scene agar tidak ada kilatan frame terang sebelum Fade Out berjalan.
+    /// </summary>
+    public void SetBlackScreenImmediate()
+    {
+        gameObject.SetActive(true);
+        transform.SetAsLastSibling();
+        EnsureImageReference();
+
+        if (_transitionImage != null)
+        {
+            Color c = _transitionImage.color;
+            c.a = 1f;
+            _transitionImage.color = c;
         }
     }
 
@@ -130,7 +166,7 @@ public class Transition : MonoBehaviour
         // Jika transisi sedang berjalan, abaikan panggilan berulang
         if (_isTransitioning) return;
 
-        gameObject.SetActive(true);
+        SetBlackScreenImmediate();
         _isTransitioning = true;
 
         if (_transitionCoroutine != null)

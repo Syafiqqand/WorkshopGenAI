@@ -34,6 +34,9 @@ public class EnemyController : MonoBehaviour, IDamageable
     [Tooltip("Durasi menahan pose parry setelah menangkis serangan (detik).")]
     [SerializeField] private float _parryHoldDuration = 0.45f;
 
+    [Tooltip("Jumlah serangan player selama mode bertahan/parry sebelum iblis langsung membalas dengan Attack 2 (terpicu jika lebih dari nilai ini, default > 4 berarti di serangan ke-5).")]
+    [SerializeField] private int _parryCounterAttackThreshold = 4;
+
     [Header("Stats")]
     [Tooltip("Jumlah Health Points maksimum musuh.")]
     [SerializeField] private int _maxHealth = 100;
@@ -138,6 +141,10 @@ public class EnemyController : MonoBehaviour, IDamageable
     [SerializeField] private EnemyAnimationController _animController;
     [SerializeField] private Transform _playerTransform;
 
+    [Header("Audio Settings")]
+    [Tooltip("Jeda waktu antar langkah kaki saat musuh berjalan (detik).")]
+    [SerializeField] private float _footstepInterval = 0.42f;
+
     private Rigidbody2D _rb;
     private Collider2D _mainCollider;
     private HitboxDamageTrigger _hitbox1Trigger;
@@ -163,11 +170,15 @@ public class EnemyController : MonoBehaviour, IDamageable
     private bool _isParryCooldownActive = false;
     private float _parryCooldownTimer = 0f;
     private bool _isParryStance = false;
+    private bool _isCounterAttacking = false;
+    private int _parryModeHitCount = 0;
     private Coroutine _parryActionCoroutine;
 
     private Coroutine _currentActionCoroutine;
     private Coroutine _flashCoroutine;
     private System.Action _onSurpriseAttackComplete;
+    private float _footstepTimer = 0f;
+    private int _footstepIndex = 0;
 
     public EnemyType TypeOfEnemy
     {
@@ -284,6 +295,10 @@ public class EnemyController : MonoBehaviour, IDamageable
             }
 
             _isParryStance = false;
+            _isCounterAttacking = false;
+            _isAttacking = false;
+            _parryModeHitCount = 0;
+            _footstepTimer = 0f;
             if (_parryActionCoroutine != null)
             {
                 StopCoroutine(_parryActionCoroutine);
@@ -420,6 +435,7 @@ public class EnemyController : MonoBehaviour, IDamageable
 
         if (playerHit)
         {
+            _footstepTimer = 0f;
             // Player terdeteksi oleh raycast di depan musuh -> berhenti
             _rb.velocity = new Vector2(0f, _rb.velocity.y);
 
@@ -440,6 +456,7 @@ public class EnemyController : MonoBehaviour, IDamageable
             // Berikan jeda (delay) setelah serangan selesai agar musuh tidak langsung berjalan mendekati player
             if (Time.time < _lastAttackFinishTime + _postAttackChaseDelay)
             {
+                _footstepTimer = 0f;
                 _rb.velocity = new Vector2(0f, _rb.velocity.y);
                 _animController?.PlayIdle();
             }
@@ -448,6 +465,17 @@ public class EnemyController : MonoBehaviour, IDamageable
                 // Berjalan mendekati player setelah jeda selesai
                 _rb.velocity = new Vector2(_facingDirection * _moveSpeed, _rb.velocity.y);
                 _animController?.PlayWalking();
+
+                _footstepTimer -= Time.deltaTime;
+                if (_footstepTimer <= 0f)
+                {
+                    if (AudioManager.Instance != null)
+                    {
+                        AudioManager.Instance.PlayFootstepIblisSfx(_footstepIndex);
+                    }
+                    _footstepIndex = (_footstepIndex + 1) % 2;
+                    _footstepTimer = Mathf.Max(0.05f, _footstepInterval);
+                }
             }
         }
     }
@@ -607,6 +635,12 @@ public class EnemyController : MonoBehaviour, IDamageable
         // 1. Fase Windup (ancang-ancang animasi): hitbox tetap nonaktif
         yield return new WaitForSeconds(windup);
 
+        // Putar SFX serangan Iblis saat fase aktif ayunan dimulai
+        if (AudioManager.Instance != null)
+        {
+            AudioManager.Instance.PlayAttackIblisSfx(isAttack2);
+        }
+
         // 2. Fase Aktif Ayunan: aktifkan hitbox tepat pada frame tebasan/cakar mengenai player
         if (isAttack2)
         {
@@ -667,10 +701,27 @@ public class EnemyController : MonoBehaviour, IDamageable
     {
         if (_isDead) return;
 
-        // 1. Jika Enemy Real sedang dalam StateEnemyParry, tangkis dan blokir semua damage sepenuhnya
+        // Selama iblis sedang melancarkan counter Attack 2 dari mode parry:
+        // abaikan seluruh damage, knockback, stun, dan efek apa pun agar serangan ini pasti tereksekusi
+        if (_isCounterAttacking)
+        {
+            return;
+        }
+
+        // 1. Jika Enemy Real sedang dalam StateEnemyParry:
+        //    tangkis serangan player, dan jika diserang lebih dari 4 kali maka langsung balas dengan Attack 2
         if (_enemyType == EnemyType.EnemyReal && _isParryStateActive)
         {
-            ExecuteParryBlock();
+            _parryModeHitCount++;
+            if (_parryModeHitCount > _parryCounterAttackThreshold)
+            {
+                _parryModeHitCount = 0;
+                ExecuteParryCounterAttack();
+            }
+            else
+            {
+                ExecuteParryBlock();
+            }
             return;
         }
 
@@ -809,7 +860,7 @@ public class EnemyController : MonoBehaviour, IDamageable
         if (_isParryStateActive)
         {
             _parryStateTimer -= Time.deltaTime;
-            if (_parryStateTimer <= 0f)
+            if (_parryStateTimer <= 0f && !_isCounterAttacking)
             {
                 EndParryState();
             }
@@ -831,12 +882,16 @@ public class EnemyController : MonoBehaviour, IDamageable
         _isParryStateActive = true;
         _parryStateTimer = _parryStateDuration;
         _consecutiveHitsReceived = 0;
+        _parryModeHitCount = 0;
+        _isCounterAttacking = false;
     }
 
     private void EndParryState()
     {
         _isParryStateActive = false;
         _isParryStance = false;
+        _isCounterAttacking = false;
+        _parryModeHitCount = 0;
 
         // Masuk ke fase cooldown parry selama 5 detik
         _isParryCooldownActive = true;
@@ -855,9 +910,114 @@ public class EnemyController : MonoBehaviour, IDamageable
         }
     }
 
-    private void ExecuteParryBlock()
+    private void ExecuteParryCounterAttack()
     {
         _isTakingDamage = false;
+        _isParryStance = false;
+        _isCounterAttacking = true;
+
+        if (_parryActionCoroutine != null)
+        {
+            StopCoroutine(_parryActionCoroutine);
+            _parryActionCoroutine = null;
+        }
+
+        if (_currentActionCoroutine != null)
+        {
+            StopCoroutine(_currentActionCoroutine);
+            _currentActionCoroutine = null;
+        }
+
+        DisableAllHitboxes();
+
+        FindPlayerTarget();
+        if (_playerTransform != null)
+        {
+            float deltaX = _playerTransform.position.x - transform.position.x;
+            FaceDirection(deltaX >= 0f ? 1f : -1f);
+        }
+
+        _currentActionCoroutine = StartCoroutine(ParryCounterAttackRoutine());
+    }
+
+    private IEnumerator ParryCounterAttackRoutine()
+    {
+        _isAttacking = true;
+        _canAttack = false;
+        _rb.velocity = new Vector2(0f, _rb.velocity.y);
+
+        DisableAllHitboxes();
+        _animController?.PlayAttack2(true);
+
+        // 1. Fase Windup Attack 2 (kebal knockback & efek apa pun karena _isCounterAttacking = true)
+        yield return new WaitForSeconds(_attack2Windup);
+
+        // Pastikan menghadap ke posisi player tepat sebelum ayunan mengenai target
+        if (_playerTransform != null)
+        {
+            float deltaX = _playerTransform.position.x - transform.position.x;
+            FaceDirection(deltaX >= 0f ? 1f : -1f);
+        }
+
+        // 2. Fase Aktif Ayunan Attack 2
+        if (AudioManager.Instance != null)
+        {
+            AudioManager.Instance.PlayAttackIblisSfx(isAttack2: true);
+        }
+
+        if (_hitbox2Trigger != null)
+        {
+            _hitbox2Trigger.EnableHitbox(_attack2Damage, gameObject, isHeavyAttack: true);
+        }
+
+        yield return new WaitForSeconds(_attack2ActiveDuration);
+
+        // 3. Ayunan selesai (serangan hanya sekali saja)
+        DisableAllHitboxes();
+
+        // 4. Fase Recovery Attack 2
+        if (_attack2Recovery > 0f)
+        {
+            yield return new WaitForSeconds(_attack2Recovery);
+        }
+
+        _isAttacking = false;
+        _isCounterAttacking = false;
+        _lastAttackFinishTime = Time.time;
+        _nextAttackTime = Time.time + _attackCooldown;
+        _canAttack = true;
+        _currentActionCoroutine = null;
+
+        // Jika waktu mode parry 5 detik habis saat ayunan berlangsung, akhiri mode parry sekarang
+        if (_isParryStateActive && _parryStateTimer <= 0f)
+        {
+            EndParryState();
+            yield break;
+        }
+
+        // Selama masih dalam mode bertahan/parry 5 detik: kembali ke pose parry jika player masih menyerang
+        if (_isParryStateActive && _playerTransform != null)
+        {
+            PlayerController pc = _playerTransform.GetComponent<PlayerController>();
+            if (pc != null && !pc.IsDead && pc.IsAttacking)
+            {
+                ExecuteParryBlock(playSfx: false);
+            }
+            else if (!_isTakingDamage)
+            {
+                _animController?.PlayIdle();
+            }
+        }
+    }
+
+    private void ExecuteParryBlock(bool playSfx = true)
+    {
+        _isTakingDamage = false;
+
+        if (playSfx && AudioManager.Instance != null)
+        {
+            AudioManager.Instance.PlayParryIblisSfx();
+        }
 
         // Hentikan attack atau take damage sebelumnya
         if (_currentActionCoroutine != null)
@@ -941,6 +1101,8 @@ public class EnemyController : MonoBehaviour, IDamageable
         }
         _isParryStance = false;
         _isParryStateActive = false;
+        _isCounterAttacking = false;
+        _parryModeHitCount = 0;
 
         DisableAllHitboxes();
 

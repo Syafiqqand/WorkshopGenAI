@@ -85,12 +85,14 @@ public class GameOverPlayerMatiUI : MonoBehaviour
         {
             _restartButton.onClick.RemoveListener(OnRestartClicked);
             _restartButton.onClick.AddListener(OnRestartClicked);
+            MenuButtonAudio.AttachTo(_restartButton);
         }
 
         if (_backToMenuButton != null)
         {
             _backToMenuButton.onClick.RemoveListener(OnBackToMenuClicked);
             _backToMenuButton.onClick.AddListener(OnBackToMenuClicked);
+            MenuButtonAudio.AttachTo(_backToMenuButton);
         }
     }
 
@@ -127,6 +129,10 @@ public class GameOverPlayerMatiUI : MonoBehaviour
     public void OnRestartClicked()
     {
         Time.timeScale = 1f;
+        if (AudioManager.Instance != null)
+        {
+            AudioManager.Instance.ResetBgmVolumeScaleImmediate();
+        }
         string activeScene = SceneManager.GetActiveScene().name;
         string targetScene = !string.IsNullOrEmpty(_gameplaySceneName) ? _gameplaySceneName : activeScene;
         SceneManager.LoadScene(targetScene);
@@ -135,6 +141,10 @@ public class GameOverPlayerMatiUI : MonoBehaviour
     public void OnBackToMenuClicked()
     {
         Time.timeScale = 1f;
+        if (AudioManager.Instance != null)
+        {
+            AudioManager.Instance.ResetBgmVolumeScaleImmediate();
+        }
         string targetMenu = !string.IsNullOrEmpty(_mainMenuSceneName) ? _mainMenuSceneName : "MainMenu";
         SceneManager.LoadScene(targetMenu);
     }

@@ -140,7 +140,7 @@ public class Dialogue : MonoBehaviour
     {
         new DialogueLine { Speaker = Speaker.RenDefault, Text = "(Aura ini... bukan milik manusia biasa. Ada sesuatu di dalam tubuh orang itu.)" },
         new DialogueLine { Speaker = Speaker.RenMarah, Text = "Hei! Aku tahu kau mendengarku. Keluar dari tubuh orang itu!" },
-        new DialogueLine { Speaker = Speaker.Kurotsuki, Text = "Hm. Indramu lumayan tajam, pemburu muda." },
+        new DialogueLine { Speaker = Speaker.Kurotsuki, Text = "Hm. Indramu lumayan tajam, anak muda." },
         new DialogueLine { Speaker = Speaker.RenMarah, Text = "Lepaskan dia! Jangan jadikan penumpang tak bersalah sebagai tempat persembunyianmu!" },
         new DialogueLine { Speaker = Speaker.Kurotsuki, Text = "Kau datang untuk menyelamatkan mereka? Kalau begitu, cobalah bertahan hidup lebih dulu." },
         new DialogueLine { Speaker = Speaker.RenMarah, Text = "Aku akan menghentikanmu sekarang!" },
@@ -152,7 +152,7 @@ public class Dialogue : MonoBehaviour
     [SerializeField] private DialogueLine[] _enemyKloning2DialogLines = new DialogueLine[]
     {
         new DialogueLine { Speaker = Speaker.RenMarah, Text = "Ketemu juga kau! Jadi ini yang bersembunyi di atas kereta!" },
-        new DialogueLine { Speaker = Speaker.Kurotsuki, Text = "Hm. Kau ternyata lebih gigih daripada yang kukira, pemburu muda." },
+        new DialogueLine { Speaker = Speaker.Kurotsuki, Text = "Hm. Kau ternyata lebih gigih daripada yang kukira, anak muda." },
         new DialogueLine { Speaker = Speaker.RenDefault, Text = "Apa yang sedang kau lakukan di sini? Apa hubunganmu dengan kejadian di kereta ini?" },
         new DialogueLine { Speaker = Speaker.Kurotsuki, Text = "Kau mencari jawaban, tetapi waktu terus berjalan. Kau sebaiknya lebih khawatir tentang apa yang akan terjadi saat waktunya habis." },
         new DialogueLine { Speaker = Speaker.RenPanik, Text = "Apa maksudmu? Apa yang akan terjadi pada penumpang saat tengah malam tiba?" },
@@ -185,7 +185,7 @@ public class Dialogue : MonoBehaviour
     [Tooltip("Daftar dialog saat Enemy Real muncul dan melakukan serangan kejutan, sebelum final battle dimulai (tanpa background).")]
     [SerializeField] private DialogueLine[] _enemyRealBattleDialogLines = new DialogueLine[]
     {
-        new DialogueLine { Speaker = Speaker.Kurotsuki, Text = "Akhirnya kau sampai juga, Ren. Aku mulai bosan menunggu." },
+        new DialogueLine { Speaker = Speaker.Kurotsuki, Text = "Akhirnya kau sampai juga, bocah sialan. Aku mulai bosan menunggu." },
         new DialogueLine { Speaker = Speaker.RenMarah, Text = "Kurotsuki! Aku sudah mengikutimu sampai ke sini. Lepaskan kereta ini!" },
         new DialogueLine { Speaker = Speaker.Kurotsuki, Text = "Lepaskan? Aku hanya sedang mengambil apa yang sudah berada dalam genggamanku." },
         new DialogueLine { Speaker = Speaker.RenPanik, Text = "Aura ini... jauh lebih kuat daripada semua yang kutemui sebelumnya!" },

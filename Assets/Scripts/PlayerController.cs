@@ -87,6 +87,10 @@ public class PlayerController : MonoBehaviour, IDamageable
     [Tooltip("Komponen pengendali animasi player. Jika kosong, akan otomatis dicari pada GameObject ini.")]
     [SerializeField] private PlayerAnimationController _animationController;
 
+    [Header("Audio Settings")]
+    [Tooltip("Jeda waktu antar langkah kaki saat Ren berjalan (detik).")]
+    [SerializeField] private float _footstepInterval = 0.35f;
+
     private Rigidbody2D _rb;
     private Collider2D _collider;
     private SpriteRenderer _spriteRenderer;
@@ -110,6 +114,8 @@ public class PlayerController : MonoBehaviour, IDamageable
     private Coroutine _takeDamageCoroutine;
     private Coroutine _parryKnockbackCoroutine;
     private Coroutine _flashCoroutine;
+    private float _footstepTimer = 0f;
+    private int _footstepIndex = 0;
 
     public int CurrentHealth => _currentHealth;
     public int MaxHealth => _maxHealth;
@@ -308,6 +314,7 @@ public class PlayerController : MonoBehaviour, IDamageable
         {
             _animationController.PlayIdle();
         }
+        _footstepTimer = 0f;
     }
 
     private void Update()
@@ -350,6 +357,7 @@ public class PlayerController : MonoBehaviour, IDamageable
 
         HandleVisualFlip();
         HandleAnimation();
+        HandleFootstepAudio();
     }
 
     private void FixedUpdate()
@@ -405,6 +413,11 @@ public class PlayerController : MonoBehaviour, IDamageable
         if (_animationController != null)
         {
             _animationController.PlaySlash(_comboIndex, forceRestart: true);
+        }
+
+        if (AudioManager.Instance != null)
+        {
+            AudioManager.Instance.PlaySlashSfx(_comboIndex);
         }
 
         // Aktifkan hitbox yang sesuai dengan nomor combo saat ini
@@ -492,6 +505,11 @@ public class PlayerController : MonoBehaviour, IDamageable
         // 1. Logika Parry: jika player sedang menahan tombol Shift
         if (_isParrying)
         {
+            if (AudioManager.Instance != null)
+            {
+                AudioManager.Instance.PlayParryRenSfx();
+            }
+
             if (isHeavyAttack)
             {
                 // Serangan berat (Attack 2): Player tetap terkena 25% damage
@@ -686,6 +704,12 @@ public class PlayerController : MonoBehaviour, IDamageable
             _animationController.PlayDeath();
         }
 
+        // Kecilkan volume BGM battle saat player mati
+        if (AudioManager.Instance != null)
+        {
+            AudioManager.Instance.SetPlayerDeathBgmVolume(true);
+        }
+
         // Mulai urutan death sequence
         StartCoroutine(PlayerDeathSequenceRoutine());
     }
@@ -811,6 +835,11 @@ public class PlayerController : MonoBehaviour, IDamageable
     {
         _canDash = false;
         _isDashing = true;
+
+        if (AudioManager.Instance != null)
+        {
+            AudioManager.Instance.PlayDashRenSfx();
+        }
 
         // Abaikan tabrakan fisik dengan enemy agar player bisa tembus saat dash
         SetIgnoreEnemyCollision(true);
@@ -990,6 +1019,29 @@ public class PlayerController : MonoBehaviour, IDamageable
         else
         {
             _animationController.PlayIdle();
+        }
+    }
+
+    private void HandleFootstepAudio()
+    {
+        bool isWalking = !_isDead && !_isTakingDamage && !_isDashing && !_isParrying && !_isAttacking
+            && _gameInput != null && Mathf.Abs(_gameInput.MovementX) > 0.01f;
+
+        if (!isWalking)
+        {
+            _footstepTimer = 0f;
+            return;
+        }
+
+        _footstepTimer -= Time.deltaTime;
+        if (_footstepTimer <= 0f)
+        {
+            if (AudioManager.Instance != null)
+            {
+                AudioManager.Instance.PlayFootstepRenSfx(_footstepIndex);
+            }
+            _footstepIndex = (_footstepIndex + 1) % 2;
+            _footstepTimer = Mathf.Max(0.05f, _footstepInterval);
         }
     }
 }

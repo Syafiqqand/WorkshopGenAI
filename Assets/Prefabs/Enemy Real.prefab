@@ -193,6 +193,7 @@ MonoBehaviour:
   _parryStateDuration: 5
   _parryCooldownDuration: 5
   _parryHoldDuration: 0.45
+  _parryCounterAttackThreshold: 4
   _maxHealth: 100
   _moveSpeed: 2.8
   _raycastDistance: 1.5

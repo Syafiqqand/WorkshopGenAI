@@ -403,6 +403,11 @@ public class EnemyManager : MonoBehaviour
 
             EnsureEnemyComponents(_spawnedEnemyReal);
 
+            if (AudioManager.Instance != null)
+            {
+                AudioManager.Instance.PlayBgm(AudioManager.BgmType.FightKurotsuki);
+            }
+
             EnemyController enemyCtrl = _spawnedEnemyReal.GetComponent<EnemyController>();
             if (enemyCtrl != null)
             {
